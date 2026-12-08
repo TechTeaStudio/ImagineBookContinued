@@ -63,7 +63,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
-          MODRINTH_PROJECT: imaginebook-continued
+          MODRINTH_PROJECT: imaginebook-surpassed
         run: python3 tools/publish_modrinth.py --tag "${GITHUB_REF_NAME}"
 
       - name: Create GitHub Release (tags only)

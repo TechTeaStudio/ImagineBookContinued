@@ -1,35 +1,40 @@
 # ImagineBook Surpassed
 
-**Pictures and animated GIFs in your books.** Paste a picture link into a book and quill, place it on the page and sign the book. Everyone with the mod sees it. Works on any server, with nothing to install there. Formerly ImagineBook Continued.
+**Pictures and animated GIFs in your books.** Paste a picture link into a book and quill, place it on the page and sign the book. Everyone who has the mod sees the picture. It works on any server, and nothing needs to be installed there.
+
+Formerly **ImagineBook Continued**. Updating? Delete the old `imaginebook-continued-fabric` jar from your mods folder first: both versions share one mod id and cannot load together. Your settings, cached pictures and books stay as they are.
 
 ## How to use
 
 1. Open a book and quill and press **Add image**.
-2. Paste a link to a picture or an animated GIF: Imgur, clovi.ru or any direct image link. The picture appears on the page, sized to fit.
-3. Drag it with the mouse, or set position, size and rotation with the controls beside the book.
+2. Paste a link into the field below the buttons: Imgur, clovi.ru, or any direct link to a picture or GIF. The link is applied when you press Enter, paste it or click elsewhere, and the picture is sized to fit the page.
+3. Drag the picture with the mouse, or set its position, size and rotation with the controls beside the book. Scroll over a control to nudge its value; hover over it to see what it does.
 4. Sign the book to share it.
 
-## What this version does better
+## Why Surpassed
 
 - **Animated GIFs** play right on the page.
-- **Works with Stendhal and Scribble.** Older 26.x builds crashed as soon as you opened a book with Stendhal installed. Pictures now also work inside Scribble's book editor and reader. Neither mod is required.
-- **No web addresses in the book.** It stores a short code instead of a link, so servers that filter links accept the book.
+- **Works with Stendhal and Scribble.** Older 26.x builds crashed as soon as you opened a book with Stendhal installed. Pictures also work in Scribble's book editor and reader. Neither mod is required.
+- **Books that servers accept.** The book stores a short code instead of a web address, so servers that filter links let it through.
 - **Clean pages.** The picture's code is hidden in signed books and faded while you write.
-- **More sources.** Imgur and clovi.ru links (posts too), any direct link to a PNG, JPEG, WebP or GIF, web pages that have a preview picture, and textures from the game, such as `res:minecraft:textures/item/diamond.png`.
-- **Styled controls with tooltips.** The buttons beside the book have a clean look, and every control tells you what it does, including scroll-to-nudge.
-- **Reliable and bounded.** A limit on how many pictures load at once, big photos shrunk before caching, timeouts and backoff, and a broken or slow link never holds up the rest.
+- **Many sources.** Imgur and clovi.ru (posts too), any direct link to a PNG, JPEG, WebP or GIF, web pages that have a preview picture, and textures from the game, such as `res:minecraft:textures/item/diamond.png`.
+- **Your text stays yours.** Numbers in brackets, like `[1]` or `[120,64,-300]`, stay text and never turn into a picture. A full page refuses a new picture with a message instead of cutting off your text.
+- **Light on your game.** Only a few pictures download at once, big photos are shrunk before they are stored, and once many pictures are loaded, the ones you saw longest ago are unloaded. A slow or broken link never holds up the others.
+- **Styled controls.** The buttons beside the book have their own look, and every control has a tooltip.
 - **Hidden links (optional, off by default).** A switch beside the book writes Imgur and clovi pictures as a caption with an invisible code, so the page text holds no link at all. Use it only where the server allows pictures in books.
 - **Long text paste** fills the next pages.
 
 ## Good to know
 
-- Minecraft 26.3, Fabric, needs Fabric API.
+- Minecraft 26.3, Fabric. Needs Fabric API.
 - Install it on your game only, not on the server.
-- Players without the mod see a short code where the picture is, or only the caption for a hidden picture. Older ImagineBook versions show an error icon instead of the picture.
+- Players without the mod see a short code in square brackets where the picture is, or only the caption of a hidden picture. Other ImagineBook versions show an error icon for pictures added with this mod; books made with them open here as usual.
+- A picture can be up to 8 MB. A very large or very long GIF is refused and shows an error icon.
+- The limits live in `config/imaginebook.json`: `maxConcurrentDownloads` (3), `maxCachedImages` (256), `maxDownloadBytes` (8 MB), `maxImageDimension` (1024 px) and `maxGifFrames` (240).
 - Your game downloads each picture straight from its site, which sees your IP address like any web page does. Pictures are kept in the `imaginebook` folder of your game directory; delete it to clear them.
 
 ## Licence and credits
 
 LGPL-3.0-only, like the original. Every version has its source code attached as a `-sources.jar` file.
 
-Based on [ImagineBook](https://modrinth.com/mod/imaginebook) by JavaJumper and Riflusso and on the Minecraft 26.x port by Bratik17078. WebP support by webp-imageio (Sejda). Maintained by Tech Tea Studio.
+Based on [ImagineBook](https://modrinth.com/mod/imaginebook) by JavaJumper and Riflusso and on the Minecraft 26.x port by Bratik17078. WebP support by webp-imageio (Sejda). Made by Tech Tea Studio.

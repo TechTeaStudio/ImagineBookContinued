@@ -30,9 +30,9 @@ Where things live in the ImagineBook Surpassed vault. The vault folder keeps its
 - **What it does:** adds images to book and quill and written books. An image is a text tag on the page, `[link,x,y,width%,height%,rotation]`. Since 1.3.1.0 the editor stores a web link as a code, `imgur:<id>` or `u:<base64url>`, and since 1.3.2.0 `clovi:<file id>` or `clovi:post/<number>`, so the book holds no web address; plain `http:` and `https:` links in older books still work, and `res:` takes a resource id. Since 1.3.2.0 a link to a web page shows the page's preview picture. Since 1.4.0.0 an Imgur or clovi picture can be written hidden instead, a visible caption followed by an invisible code of U+200C and spaces, when the "Hide link" switch is on (off by default). Since 1.5.0.0 animated GIFs play, pictures work inside the Scribble mod's book screens, and the downloader is a pure state machine with a configurable limiter. The mod is client-side only; other players who have it (1.3.1.0 or later for codes, 1.3.2.0 or later for clovi codes, 1.4.0.0 or later for hidden pictures) see the images, players without it see the tag text or, for a hidden picture, only the caption.
 - **Target:** Minecraft 26.3 (unobfuscated, Mojang names at runtime), Fabric Loader 0.20.1, Fabric API, Java 25. Stendhal and Scribble are optional companion mods, both supported.
 - **Licence:** LGPL-3.0-only (`LICENSE`).
-- **Version:** single source is the `VERSION` file (1.5.0.1 now; 1.3.0.0 when this vault was created), odometer style, one digit per part. `VersionDriftTest` holds `build.gradle`, `fabric.mod.json`, `tools/build_local.py` and the newest `CHANGELOG.md` heading to it.
+- **Version:** single source is the `VERSION` file (1.5.0.2 now; 1.3.0.0 when this vault was created), odometer style, one digit per part. `VersionDriftTest` holds `build.gradle`, `fabric.mod.json`, `tools/build_local.py` and the newest `CHANGELOG.md` heading to it.
 - **Branches:** day-to-day work on `main`, releases on `product`.
-- **Distribution:** Modrinth, slug `imaginebook-continued` (kept after the rename, as is the URL https://modrinth.com/mod/imaginebook-continued).
+- **Distribution:** Modrinth, slug `imaginebook-surpassed`, URL https://modrinth.com/mod/imaginebook-surpassed (changed from `imaginebook-continued` on 2026-12-08, followed in the repo in 1.5.0.2).
 
 ## Where to start
 

@@ -65,9 +65,9 @@ class CiWorkflowTest {
     void modrinthSlugMatchesTheModHomepage() throws IOException {
         String workflow = read(".github/workflows/build.yml");
         String mod = read("src/main/resources/fabric.mod.json");
-        assertTrue(workflow.contains("MODRINTH_PROJECT: imaginebook-continued"));
-        assertTrue(mod.contains("https://modrinth.com/mod/imaginebook-continued"));
-        assertTrue(read("tools/publish_modrinth.py").contains("\"imaginebook-continued\")"), "script default matches");
+        assertTrue(workflow.contains("MODRINTH_PROJECT: imaginebook-surpassed"));
+        assertTrue(mod.contains("https://modrinth.com/mod/imaginebook-surpassed"));
+        assertTrue(read("tools/publish_modrinth.py").contains("\"imaginebook-surpassed\")"), "script default matches");
     }
 
     @Test

@@ -9,7 +9,7 @@ Environment:
     MODRINTH_TOKEN    personal access token with the scopes Create versions, Read projects and
                       Read versions (a GitHub secret; it is sent only in the Authorization header
                       and never printed)
-    MODRINTH_PROJECT  project slug or ID (default imaginebook-continued)
+    MODRINTH_PROJECT  project slug or ID (default imaginebook-surpassed)
 
 Usage (from the repository root):
     python tools/publish_modrinth.py --tag v1.3.0.1   # publish
@@ -158,7 +158,7 @@ def main():
     text = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     changelog = changelog_section(text, version)
     jar, sources = find_jars(ROOT / "build" / "libs", version)
-    project = os.environ.get("MODRINTH_PROJECT", "imaginebook-continued")
+    project = os.environ.get("MODRINTH_PROJECT", "imaginebook-surpassed")
     if args.dry_run:
         notes = changelog_since(text, version, set(args.since)) if args.since else changelog
         print(json.dumps(version_data(version, f"<id of {project}>", notes), indent=2))

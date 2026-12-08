@@ -22,7 +22,7 @@ updated: 2026-12-08
 
 ## When to use
 
-Every time a version of ImagineBook Surpassed goes out to players. Since the rename in 1.5.0.1 the jars are `imaginebook-surpassed-fabric-...`, while the Modrinth project keeps the slug `imaginebook-continued` ([[v1.5.0.1 Renamed to ImagineBook Surpassed]]). A release is a `v<VERSION>` tag on `product`. A push or pull request to `product` without a tag builds and tests but publishes nothing ([[Publish to Modrinth from version tags with an in-repo script]]).
+Every time a version of ImagineBook Surpassed goes out to players. Since the rename in 1.5.0.1 the jars are `imaginebook-surpassed-fabric-...` ([[v1.5.0.1 Renamed to ImagineBook Surpassed]]). Since 1.5.0.2 the Modrinth project slug is `imaginebook-surpassed` (https://modrinth.com/mod/imaginebook-surpassed), changed from `imaginebook-continued` on 2026-12-08; `fabric.mod.json` homepage, `MODRINTH_PROJECT` in CI, the script default and `CiWorkflowTest` follow it. A release is a `v<VERSION>` tag on `product`. A push or pull request to `product` without a tag builds and tests but publishes nothing ([[Publish to Modrinth from version tags with an in-repo script]]).
 
 ## Impact
 
@@ -57,7 +57,7 @@ git push origin v<VERSION>
 | Release script tests | `python3 -m unittest discover -s tools -p "test_*.py"` |
 | Mixin smoke | `bash ./gradlew runMixinSmoke -x downloadAssets` |
 | Artifact `imaginebook-surpassed`, 30 days | upload of `build/libs/imaginebook-surpassed-fabric-*.jar` |
-| Publish to Modrinth (tags only) | `python3 tools/publish_modrinth.py --tag "${GITHUB_REF_NAME}"` with `MODRINTH_TOKEN` from secrets and `MODRINTH_PROJECT: imaginebook-continued` |
+| Publish to Modrinth (tags only) | `python3 tools/publish_modrinth.py --tag "${GITHUB_REF_NAME}"` with `MODRINTH_TOKEN` from secrets and `MODRINTH_PROJECT: imaginebook-surpassed` |
 | GitHub Release (tags only) | `softprops/action-gh-release@v2`, both jars, `fail_on_unmatched_files`, generated release notes |
 
 The workflow has `permissions: contents: write` so softprops can create the release.
@@ -76,7 +76,7 @@ The workflow has `permissions: contents: write` so softprops can create the rele
 1. `CHANGELOG.md` has a heading exactly `## <VERSION>` and its section is not empty.
 2. Both jars are in `build/libs/`: `imaginebook-surpassed-fabric-<VERSION>+26.3.jar` and `imaginebook-surpassed-fabric-<VERSION>+26.3-sources.jar` (`ARTIFACT` in the script).
 3. The tag is exactly `v` + `VERSION` (so `1.3.0.1`, `v1.3.0.0` or `v1.3.0.1+26.3` are refused for 1.3.0.1).
-4. It resolves `MODRINTH_PROJECT` (slug, default `imaginebook-continued`) to the project ID, lists the project's versions and skips with `<version_number> is already on Modrinth; nothing to do` when that `version_number` is up. Re-running the job is safe.
+4. It resolves `MODRINTH_PROJECT` (slug, default `imaginebook-surpassed`) to the project ID, lists the project's versions and skips with `<version_number> is already on Modrinth; nothing to do` when that `version_number` is up. Re-running the job is safe.
 5. It builds the release notes from the versions already on Modrinth (next section). Every section it collects must exist and must not be empty.
 
 ## Release notes since the last upload
@@ -117,7 +117,7 @@ The version API takes project IDs, not slugs, so the dependency IDs are hard-cod
 python tools/publish_modrinth.py --dry-run
 ```
 
-From the repository root after a build: prints the version data (project ID shown as `<id of imaginebook-continued>`) and the two file names. It sends nothing and needs no network or token, but it still needs the changelog section and both jars. The tag is not checked.
+From the repository root after a build: prints the version data (project ID shown as `<id of imaginebook-surpassed>`) and the two file names. It sends nothing and needs no network or token, but it still needs the changelog section and both jars. The tag is not checked.
 
 A dry run does not ask Modrinth which versions are up, so on its own it shows only the newest section. To preview the real release notes, name the versions already on Modrinth with `--since` (added in 1.3.2.1; ignored without `--dry-run`):
 
@@ -129,14 +129,14 @@ The walk stops at the newest version named, so naming only that one is enough. F
 
 ## Verification
 
-- The CI run for the tag is green, and the publish step prints `published <VERSION>+26.3 (version id ...) to Modrinth project imaginebook-continued`.
+- The CI run for the tag is green, and the publish step prints `published <VERSION>+26.3 (version id ...) to Modrinth project imaginebook-surpassed`.
 - The Modrinth version page lists two files, the primary jar and the sources jar, and shows Fabric, 26.3, client only and both dependencies.
 - The changelog on Modrinth matches the `--dry-run --since` preview: the sections of every version since the previous upload.
 - The GitHub Release for the tag holds both jars.
 
 ## Manual upload (fallback)
 
-If CI cannot publish, upload by hand on the Modrinth project `imaginebook-continued`, using the jars from the CI artifact `imaginebook-surpassed` or from `python tools/build_local.py`: `imaginebook-surpassed-fabric-<VERSION>+26.3.jar` as the primary file and `imaginebook-surpassed-fabric-<VERSION>+26.3-sources.jar` as an additional file, always both, with the values in "What the script sends" (Fabric, 26.3, client only, Fabric API required, Stendhal optional) and the `changelog` printed by `--dry-run --since <versions on Modrinth>` as the changelog. Use exactly `<VERSION>+26.3` as the version number: a later run of the tag job then finds it and skips instead of publishing a duplicate.
+If CI cannot publish, upload by hand on the Modrinth project `imaginebook-surpassed` (https://modrinth.com/mod/imaginebook-surpassed), using the jars from the CI artifact `imaginebook-surpassed` or from `python tools/build_local.py`: `imaginebook-surpassed-fabric-<VERSION>+26.3.jar` as the primary file and `imaginebook-surpassed-fabric-<VERSION>+26.3-sources.jar` as an additional file, always both, with the values in "What the script sends" (Fabric, 26.3, client only, Fabric API required, Stendhal optional) and the `changelog` printed by `--dry-run --since <versions on Modrinth>` as the changelog. Use exactly `<VERSION>+26.3` as the version number: a later run of the tag job then finds it and skips instead of publishing a duplicate.
 
 ## Links
 

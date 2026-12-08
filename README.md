@@ -42,7 +42,7 @@ The second command checks, without opening a game window, that every Mixin appli
 
 ## Releases
 
-The release branch is `product`. A push or pull request to it builds the mod and runs the checks. A `v*` tag that names `VERSION` (for example `v1.5.0.0`) is a release: CI publishes the version to [Modrinth](https://modrinth.com/mod/imaginebook-continued) with the `CHANGELOG.md` sections of every version since the previous upload and creates a GitHub Release. Every published jar ships with its sources jar.
+The release branch is `product`. A push or pull request to it builds the mod and runs the checks. A `v*` tag that names `VERSION` (for example `v1.5.0.0`) is a release: CI publishes the version to [Modrinth](https://modrinth.com/mod/imaginebook-surpassed) with the `CHANGELOG.md` sections of every version since the previous upload and creates a GitHub Release. Every published jar ships with its sources jar.
 
 ```bash
 git tag v1.5.0.0 product

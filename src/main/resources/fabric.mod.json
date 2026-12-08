@@ -6,7 +6,7 @@
   "description": "Add images and animated GIFs to written and writable books. A maintained fork of ImagineBook for Minecraft 26.3, compatible with Stendhal and Scribble.",
   "authors": ["JavaJumper", "Riflusso"],
   "contributors": ["Bratik17078", "Tech Tea Studio"],
-  "contact": { "homepage": "https://modrinth.com/mod/imaginebook-continued" },
+  "contact": { "homepage": "https://modrinth.com/mod/imaginebook-surpassed" },
   "license": "LGPL-3.0-only",
   "icon": "assets/imaginebook/icon.png",
   "environment": "client",
