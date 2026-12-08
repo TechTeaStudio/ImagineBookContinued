@@ -1,4 +1,4 @@
-"""Draw the ImagineBook Continued icon: an open book with a picture on the left page, 32x32 pixel art.
+"""Draw the ImagineBook Surpassed icon: an open book with a picture on the left page, 32x32 pixel art.
 
 Usage (from the repository root): python tools/make_icon.py
 Writes the mod icon (128 px) and the Modrinth project icon (512 px), both scaled without smoothing.

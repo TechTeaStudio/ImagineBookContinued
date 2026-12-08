@@ -14,6 +14,7 @@ related:
   - "[[v1.3.0.2 First Modrinth release]]"
   - "[[v1.4.0.0 Hidden links]]"
   - "[[v1.5.0.0 Quality rework, Scribble, animated GIFs]]"
+  - "[[v1.5.0.1 Renamed to ImagineBook Surpassed]]"
 created: 2026-11-17
 updated: 2026-12-08
 ---
@@ -41,7 +42,7 @@ python tools/build_local.py --test   # also compile and run the JUnit tests
 - `webp-imageio` 0.1.6 is nested into the jar as a Fabric library with a generated `fabric.mod.json`, the same way Loom's `include` does it.
 - Classpath: Minecraft 26.3 and Fabric Loader 0.20.1 from MultiMC's `meta/` and `libraries/`, plus MixinExtras 0.5.5, extracted once from the loader jar's `META-INF/jars/` into `tools/.cache/`. `build.gradle` has the same version `compileOnly`; the loader provides it at runtime ([[Module Layout#MixinExtras]]). Since 1.5.0.0 the Scribble jar (`maven.modrinth:scribble:2.1.0+mc26.3`, cached in `tools/.cache/`) is added to the compile path so `mixin/scribble` and `compat/ScribblePages` compile; it is `compileOnly`, so the built jar carries no `me/chrr` class ([[Support Scribble as a soft Pseudo dependency]]).
 - Environment: `MULTIMC_ROOT` (MultiMC folder, default `D:/UslessTrash/MultiMC`), `IMAGINEBOOK_JAVA` (`java.exe` of a Java 25 runtime; a JRE is enough for ECJ).
-- Output: classes in `build/local/`, `imaginebook-continued-fabric-<VERSION>+26.3.jar` and `-sources.jar` in `build/libs/`, both with `LICENSE` inside.
+- Output: classes in `build/local/`, `imaginebook-surpassed-fabric-<VERSION>+26.3.jar` and `-sources.jar` (named `imaginebook-continued-fabric-...` up to 1.5.0.0) in `build/libs/`, both with `LICENSE` inside.
 - The script reads `VERSION`, like `build.gradle`; `VersionDriftTest` checks it does.
 
 ## Mixin smoke check
@@ -87,7 +88,7 @@ Used by CI, and locally when bandwidth allows. Fabric Loom 1.19.3 (`net.fabricmc
 `.github/workflows/build.yml`, one job on `ubuntu-latest` (the repository is private and Actions minutes are counted), 30 minute timeout.
 
 - Triggers: push and pull request to `product`, and `v*` tags.
-- Steps: Temurin Java 25, `gradle/actions/setup-gradle`, `./gradlew build`, `python3 -m unittest discover -s tools -p "test_*.py"` (the release script tests), `./gradlew runMixinSmoke -x downloadAssets`, upload of `build/libs/imaginebook-continued-fabric-*.jar` (mod jar and sources jar) as the artifact `imaginebook-continued`, kept 30 days.
+- Steps: Temurin Java 25, `gradle/actions/setup-gradle`, `./gradlew build`, `python3 -m unittest discover -s tools -p "test_*.py"` (the release script tests), `./gradlew runMixinSmoke -x downloadAssets`, upload of `build/libs/imaginebook-surpassed-fabric-*.jar` (mod jar and sources jar) as the artifact `imaginebook-surpassed`, kept 30 days.
 - On a `v*` tag only: `tools/publish_modrinth.py` publishes both jars to Modrinth, then a GitHub Release with both jars and generated release notes ([[Release to Modrinth]]).
 - `CiWorkflowTest` pins the workflow: `product` only (no `main` or `master`), one workflow file, Java 25 in the workflow, `build.gradle` and `imaginebook.mixins.json`, both Gradle steps present, `withSourcesJar()` and the jar glob, the smoke jar outside `build/libs/`.
 

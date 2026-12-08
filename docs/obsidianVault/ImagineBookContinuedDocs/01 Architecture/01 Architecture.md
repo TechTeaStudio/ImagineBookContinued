@@ -4,7 +4,7 @@ status: active
 priority: high
 tags: [architecture, index]
 aliases: []
-summary: "How ImagineBook Continued is built: the package and Mixin layout, and the Stendhal compatibility design."
+summary: "How ImagineBook Surpassed is built: the package and Mixin layout, and the Stendhal compatibility design."
 related:
   - "[[Vault Map]]"
   - "[[Module Layout]]"

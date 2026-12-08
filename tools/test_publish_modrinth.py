@@ -139,18 +139,18 @@ class Jars(unittest.TestCase):
     def test_finds_the_mod_and_its_sources(self):
         with tempfile.TemporaryDirectory() as tmp:
             libs = Path(tmp)
-            for name in ("imaginebook-continued-fabric-1.3.0.1+26.3.jar",
-                         "imaginebook-continued-fabric-1.3.0.1+26.3-sources.jar",
-                         "imaginebook-continued-fabric-1.3.0.0+26.3.jar"):
+            for name in ("imaginebook-surpassed-fabric-1.3.0.1+26.3.jar",
+                         "imaginebook-surpassed-fabric-1.3.0.1+26.3-sources.jar",
+                         "imaginebook-surpassed-fabric-1.3.0.0+26.3.jar"):
                 (libs / name).write_bytes(b"PK")
             jar, sources = P.find_jars(libs, "1.3.0.1")
-            self.assertEqual(jar.name, "imaginebook-continued-fabric-1.3.0.1+26.3.jar")
-            self.assertEqual(sources.name, "imaginebook-continued-fabric-1.3.0.1+26.3-sources.jar")
+            self.assertEqual(jar.name, "imaginebook-surpassed-fabric-1.3.0.1+26.3.jar")
+            self.assertEqual(sources.name, "imaginebook-surpassed-fabric-1.3.0.1+26.3-sources.jar")
 
     def test_missing_sources_jar_stops_the_release(self):
         with tempfile.TemporaryDirectory() as tmp:
             libs = Path(tmp)
-            (libs / "imaginebook-continued-fabric-1.3.0.1+26.3.jar").write_bytes(b"PK")
+            (libs / "imaginebook-surpassed-fabric-1.3.0.1+26.3.jar").write_bytes(b"PK")
             with self.assertRaises(SystemExit):
                 P.find_jars(libs, "1.3.0.1")
 

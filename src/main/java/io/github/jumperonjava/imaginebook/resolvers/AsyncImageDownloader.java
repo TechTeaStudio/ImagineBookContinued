@@ -40,7 +40,7 @@ public class AsyncImageDownloader {
     // A hanging host used to block every later image forever: openStream() has no timeout.
     static final int CONNECT_TIMEOUT_MS = 10_000;
     static final int READ_TIMEOUT_MS = 15_000;
-    static final String USER_AGENT = "ImagineBook-Continued (Minecraft client mod)";
+    static final String USER_AGENT = "ImagineBook-Surpassed (Minecraft client mod)";
 
     private DownloadManager manager;
 

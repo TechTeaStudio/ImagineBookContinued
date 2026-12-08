@@ -8,7 +8,7 @@ def mc = '26.3'
 
 version = "${modVersion}+${mc}"
 group = 'com.techteastudio'
-base.archivesName = 'imaginebook-continued-fabric'
+base.archivesName = 'imaginebook-surpassed-fabric'
 
 java {
     toolchain.languageVersion = JavaLanguageVersion.of(25)

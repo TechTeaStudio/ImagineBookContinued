@@ -4,13 +4,14 @@ status: active
 priority: high
 tags: [vault, map, system]
 aliases: []
-summary: "Top-level orientation for the ImagineBook Continued vault: the project at a glance, folders, conventions and where to start."
+summary: "Top-level orientation for the ImagineBook Surpassed vault (named ImagineBook Continued before 1.5.0.1): the project at a glance, folders, conventions and where to start."
 related:
   - "[[Module Layout]]"
   - "[[Stendhal Compatibility]]"
   - "[[Build and Test]]"
   - "[[Release to Modrinth]]"
   - "[[v1.5.0.0 Quality rework, Scribble, animated GIFs]]"
+  - "[[v1.5.0.1 Renamed to ImagineBook Surpassed]]"
   - "[[Store link codes, not pictures, in book text]]"
   - "[[Support Scribble as a soft Pseudo dependency]]"
   - "[[The downloader is a pure state machine with a limiter]]"
@@ -20,18 +21,18 @@ updated: 2026-12-08
 
 # Vault Map
 
-Where things live in the ImagineBook Continued vault. Skim this before creating a note, and prefer updating an existing note over adding a new one.
+Where things live in the ImagineBook Surpassed vault. The vault folder keeps its old name, `ImagineBookContinuedDocs`. Skim this before creating a note, and prefer updating an existing note over adding a new one.
 
 ## Project at a glance
 
-- **Name:** ImagineBook Continued, mod id `imaginebook`, a maintained fork by Tech Tea Studio.
+- **Name:** ImagineBook Surpassed (ImagineBook Continued until 1.5.0.1, see [[v1.5.0.1 Renamed to ImagineBook Surpassed]]), mod id `imaginebook`, a maintained fork by Tech Tea Studio.
 - **Lineage:** ImagineBook by JavaJumper and Riflusso (https://github.com/JumperOnJava/ImagineBook), through the Minecraft 26.x port by Bratik17078 (https://github.com/Bratik17078/ImagineBook). `fabric.mod.json` lists JavaJumper and Riflusso as authors, Bratik17078 and Tech Tea Studio as contributors.
 - **What it does:** adds images to book and quill and written books. An image is a text tag on the page, `[link,x,y,width%,height%,rotation]`. Since 1.3.1.0 the editor stores a web link as a code, `imgur:<id>` or `u:<base64url>`, and since 1.3.2.0 `clovi:<file id>` or `clovi:post/<number>`, so the book holds no web address; plain `http:` and `https:` links in older books still work, and `res:` takes a resource id. Since 1.3.2.0 a link to a web page shows the page's preview picture. Since 1.4.0.0 an Imgur or clovi picture can be written hidden instead, a visible caption followed by an invisible code of U+200C and spaces, when the "Hide link" switch is on (off by default). Since 1.5.0.0 animated GIFs play, pictures work inside the Scribble mod's book screens, and the downloader is a pure state machine with a configurable limiter. The mod is client-side only; other players who have it (1.3.1.0 or later for codes, 1.3.2.0 or later for clovi codes, 1.4.0.0 or later for hidden pictures) see the images, players without it see the tag text or, for a hidden picture, only the caption.
 - **Target:** Minecraft 26.3 (unobfuscated, Mojang names at runtime), Fabric Loader 0.20.1, Fabric API, Java 25. Stendhal and Scribble are optional companion mods, both supported.
 - **Licence:** LGPL-3.0-only (`LICENSE`).
-- **Version:** single source is the `VERSION` file (1.5.0.0 now; 1.3.0.0 when this vault was created), odometer style, one digit per part. `VersionDriftTest` holds `build.gradle`, `fabric.mod.json`, `tools/build_local.py` and the newest `CHANGELOG.md` heading to it.
+- **Version:** single source is the `VERSION` file (1.5.0.1 now; 1.3.0.0 when this vault was created), odometer style, one digit per part. `VersionDriftTest` holds `build.gradle`, `fabric.mod.json`, `tools/build_local.py` and the newest `CHANGELOG.md` heading to it.
 - **Branches:** day-to-day work on `main`, releases on `product`.
-- **Distribution:** Modrinth, slug `imaginebook-continued`.
+- **Distribution:** Modrinth, slug `imaginebook-continued` (kept after the rename, as is the URL https://modrinth.com/mod/imaginebook-continued).
 
 ## Where to start
 
@@ -108,6 +109,7 @@ Dataview, Folder notes, Metadata Menu, Obsidian Git, Linter, Omnisearch, Templat
 
 ## Repository facts at a glance
 
-- Local path `D:\Smth\Reps\TechTeaStudio\ImagineBook`; Gradle root project `ImagineBook-Continued`, group `com.techteastudio`.
-- The GitHub repository is private; see [[Private repository, sources jar on every upload]].
-- Release jars: `imaginebook-continued-fabric-<VERSION>+26.3.jar` and `imaginebook-continued-fabric-<VERSION>+26.3-sources.jar` in `build/libs/`.
+- Local path `D:\Smth\Reps\TechTeaStudio\ImagineBook`; Gradle root project `ImagineBook-Surpassed`, group `com.techteastudio`.
+- The GitHub repository `TechTeaStudio/ImagineBookContinued` is private and keeps its name; see [[Private repository, sources jar on every upload]].
+- Release jars: `imaginebook-surpassed-fabric-<VERSION>+26.3.jar` and `imaginebook-surpassed-fabric-<VERSION>+26.3-sources.jar` in `build/libs/` (`imaginebook-continued-fabric-...` up to 1.5.0.0).
+- Unchanged by the rename: mod id `imaginebook`, the config and cache folders, the Modrinth slug, the repository name.

@@ -1,6 +1,10 @@
 # Changelog
 
-ImagineBook Continued is a fork of [ImagineBook](https://github.com/JumperOnJava/ImagineBook) by JavaJumper and Riflusso, built on the Minecraft 26.x port by [Bratik17078](https://github.com/Bratik17078/ImagineBook). Newest version first; every heading is the content of `VERSION` at release.
+ImagineBook Surpassed (named ImagineBook Continued before 1.5.0.1) is a fork of [ImagineBook](https://github.com/JumperOnJava/ImagineBook) by JavaJumper and Riflusso, built on the Minecraft 26.x port by [Bratik17078](https://github.com/Bratik17078/ImagineBook). Newest version first; every heading is the content of `VERSION` at release.
+
+## 1.5.0.1
+
+- The mod is now called ImagineBook Surpassed (it was ImagineBook Continued). The jar is now `imaginebook-surpassed-fabric-…`. When you update, delete the old `imaginebook-continued-fabric` jar from your mods folder: both have the same mod id and cannot load together. Settings, cached pictures and books are unchanged.
 
 ## 1.5.0.0
 

@@ -21,7 +21,7 @@ import java.util.function.Supplier;
 
 /**
  * Development-only client mod: drives a real Minecraft 26.3 client through the book editor and exits.
- * Run by tools/ingame_test/run.py with ImagineBook Continued, Stendhal and Fabric API installed in an
+ * Run by tools/ingame_test/run.py with ImagineBook Surpassed, Stendhal and Fabric API installed in an
  * isolated game directory. Every step prints a line starting with IMAGINEBOOK_TEST.
  */
 public final class InGameTest implements ClientModInitializer {
@@ -88,7 +88,7 @@ public final class InGameTest implements ClientModInitializer {
 
             ItemStack book = new ItemStack(Items.WRITABLE_BOOK);
             WritableBookContent content = new WritableBookContent(List.of(
-                    Filterable.passThrough("ImagineBook Continued in-game test\n"
+                    Filterable.passThrough("ImagineBook Surpassed in-game test\n"
                             + "[res:imaginebook:textures/downloading.png,8,24,60,60,0]"
                             + "[https://i.imgur.com/removed.png,90,90,1000,1000,15]"),
                     Filterable.passThrough("Second page")));

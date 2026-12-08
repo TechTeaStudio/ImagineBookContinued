@@ -84,7 +84,7 @@ class CiWorkflowTest {
     void sourcesJarIsPublishedNextToTheMod() throws IOException {
         String workflow = read(".github/workflows/build.yml");
         assertTrue(read("build.gradle").contains("withSourcesJar()"));
-        assertTrue(workflow.contains("build/libs/imaginebook-continued-fabric-*.jar"));
+        assertTrue(workflow.contains("build/libs/imaginebook-surpassed-fabric-*.jar"));
         assertTrue(read("smoke.gradle").contains("destinationDirectory = layout.buildDirectory.dir('smoke-libs')"),
                 "the smoke jar must stay out of build/libs, which is uploaded and released as it is");
     }

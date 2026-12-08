@@ -46,7 +46,7 @@ def main():
     args = ap.parse_args()
     multimc = Path(os.environ.get("MULTIMC_ROOT", "D:/UslessTrash/MultiMC"))
     java = B.java_exe()
-    jars = sorted(B.LIBS_OUT.glob(f"imaginebook-continued-fabric-*+{B.MC}.jar"))
+    jars = sorted(B.LIBS_OUT.glob(f"imaginebook-surpassed-fabric-*+{B.MC}.jar"))
     jars = [j for j in jars if not j.name.endswith("-sources.jar")]
     if not jars:
         sys.exit("run tools/build_local.py first")

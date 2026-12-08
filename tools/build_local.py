@@ -1,4 +1,4 @@
-"""Build ImagineBook Continued without Gradle, from the jars an installed MultiMC already has.
+"""Build ImagineBook Surpassed without Gradle, from the jars an installed MultiMC already has.
 
 Why: the owner works over a slow, metered mobile link. A first Gradle + Loom build downloads about
 460-500 MB (Gradle, JDK 25, Minecraft server jar and libraries). This script downloads about 6 MB once
@@ -144,7 +144,7 @@ def version():
 def package(classes):
     ver = version()
     LIBS_OUT.mkdir(parents=True, exist_ok=True)
-    jar = LIBS_OUT / f"imaginebook-continued-fabric-{ver}.jar"
+    jar = LIBS_OUT / f"imaginebook-surpassed-fabric-{ver}.jar"
     resources = ROOT / "src/main/resources"
     with zipfile.ZipFile(jar, "w", zipfile.ZIP_DEFLATED) as z:
         for f in sorted(classes.rglob("*.class")):
@@ -161,7 +161,7 @@ def package(classes):
                 z.write(f, rel)
         z.write(nested_webp(), f"META-INF/jars/{WEBP}")
         z.write(ROOT / "LICENSE", "LICENSE")
-    sources = LIBS_OUT / f"imaginebook-continued-fabric-{ver}-sources.jar"
+    sources = LIBS_OUT / f"imaginebook-surpassed-fabric-{ver}-sources.jar"
     with zipfile.ZipFile(sources, "w", zipfile.ZIP_DEFLATED) as z:
         for base in (ROOT / "src/main/java", resources):
             for f in sorted(base.rglob("*")):

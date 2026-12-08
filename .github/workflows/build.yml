@@ -1,4 +1,4 @@
-# Builds ImagineBook Continued, runs its tests and checks that every Mixin applies.
+# Builds ImagineBook Surpassed, runs its tests and checks that every Mixin applies.
 #
 # Triggers: push and pull_request to `product` (the studio release branch) and `v*` tags.
 # A `v*` tag is a release: it publishes the version to Modrinth and creates a GitHub Release, each
@@ -52,8 +52,8 @@ jobs:
       - name: Upload jars
         uses: actions/upload-artifact@v4
         with:
-          name: imaginebook-continued
-          path: build/libs/imaginebook-continued-fabric-*.jar
+          name: imaginebook-surpassed
+          path: build/libs/imaginebook-surpassed-fabric-*.jar
           if-no-files-found: error
           retention-days: 30
 
@@ -70,6 +70,6 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: build/libs/imaginebook-continued-fabric-*.jar
+          files: build/libs/imaginebook-surpassed-fabric-*.jar
           fail_on_unmatched_files: true
           generate_release_notes: true

@@ -1,4 +1,4 @@
-"""Run the in-game test: a real Minecraft 26.3 client with ImagineBook Continued + Stendhal + Fabric API.
+"""Run the in-game test: a real Minecraft 26.3 client with ImagineBook Surpassed + Stendhal + Fabric API.
 
 The client runs offline (username "Tester", no Microsoft account) in an isolated game directory under
 build/ingame, so the owner's worlds, options and account are never touched. It opens a book and
@@ -86,7 +86,7 @@ def main():
     args = ap.parse_args()
     multimc = Path(os.environ.get("MULTIMC_ROOT", "D:/UslessTrash/MultiMC"))
     java = B.java_exe()
-    jars = sorted(B.LIBS_OUT.glob(f"imaginebook-continued-fabric-*+{B.MC}.jar"))
+    jars = sorted(B.LIBS_OUT.glob(f"imaginebook-surpassed-fabric-*+{B.MC}.jar"))
     if not jars:
         sys.exit("run tools/build_local.py first")
     harness = harness_jar(java, B.classpath(multimc))

@@ -29,7 +29,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 API = "https://api.modrinth.com/v2"
 MC = "26.3"
-ARTIFACT = "imaginebook-continued-fabric"
+ARTIFACT = "imaginebook-surpassed-fabric"
 # Modrinth blocks generic clients; it asks for a User-Agent that names the project.
 USER_AGENT = "TechTeaStudio/ImagineBookContinued (github.com/TechTeaStudio)"
 # The version API takes project IDs, not slugs. Read from api.modrinth.com/v2/project/<slug> on

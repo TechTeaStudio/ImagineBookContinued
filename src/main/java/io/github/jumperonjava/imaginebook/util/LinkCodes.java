@@ -10,8 +10,8 @@ import java.util.regex.Pattern;
  * contains web addresses, and the visible tags since ImagineBook 1.2 put the address in plain sight.
  * So the book stores a code that has no scheme, no domain and no comma:
  * {@code imgur:<id>} for Imgur pictures, {@code u:<base64url of the link>} for any other web link.
- * The game still downloads from the real address; the server never sees it. ImagineBook before
- * Continued 1.3.1.0 cannot read these codes.
+ * The game still downloads from the real address; the server never sees it. Versions of this fork
+ * before 1.3.1.0, the original ImagineBook and other ports cannot read these codes.
  */
 public final class LinkCodes {
     public static final String IMGUR = "imgur:";

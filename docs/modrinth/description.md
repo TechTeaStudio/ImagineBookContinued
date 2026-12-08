@@ -1,6 +1,6 @@
-# ImagineBook Continued
+# ImagineBook Surpassed
 
-**Pictures and animated GIFs in your books.** Paste a picture link into a book and quill, place it on the page and sign the book. Everyone with the mod sees it. Works on any server, with nothing to install there.
+**Pictures and animated GIFs in your books.** Paste a picture link into a book and quill, place it on the page and sign the book. Everyone with the mod sees it. Works on any server, with nothing to install there. Formerly ImagineBook Continued.
 
 ## How to use
 

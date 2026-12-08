@@ -1,8 +1,8 @@
-# ImagineBook Continued
+# ImagineBook Surpassed
 
 Images and animated GIFs in Minecraft books, for Minecraft 26.3 on Fabric, compatible with [Stendhal](https://modrinth.com/mod/stendhal) and [Scribble](https://modrinth.com/mod/scribble).
 
-ImagineBook Continued is Tech Tea Studio's maintained fork of [ImagineBook](https://github.com/JumperOnJava/ImagineBook) by JavaJumper and Riflusso, built on the Minecraft 26.x port by [Bratik17078](https://github.com/Bratik17078/ImagineBook). The mod is client-side: you can add images to books on any server, and every player with the mod sees them.
+ImagineBook Surpassed (formerly ImagineBook Continued) is Tech Tea Studio's maintained fork of [ImagineBook](https://github.com/JumperOnJava/ImagineBook) by JavaJumper and Riflusso, built on the Minecraft 26.x port by [Bratik17078](https://github.com/Bratik17078/ImagineBook). The mod is client-side: you can add images to books on any server, and every player with the mod sees them.
 
 ## What it does
 
