@@ -12,15 +12,16 @@ related:
   - "[[Follow a page's preview picture once]]"
   - "[[Module Layout]]"
   - "[[Fade tags in the editor, hide them in the reader]]"
+  - "[[Hide pictures as a caption with an invisible code]]"
 created: 2026-11-17
-updated: 2026-11-18
+updated: 2026-11-24
 ---
 
 # Store link codes, not pictures, in book text
 
 ## Status
 
-Accepted in v1.3.1.0. In force. Extended in v1.3.2.0 with the clovi codes ([[v1.3.2.0 clovi.ru and page links]]). 1.3.1.0 (`a5bc93c`), 1.3.1.1 (`584def6`) and 1.3.2.0 (`ef44923`) were never uploaded, so the codes first reach Modrinth with 1.3.2.1, which ships the 1.3.2.0 mod code ([[v1.3.2.1 Release notes since the last upload]]). Checked in game by the owner with 1.3.2.0 on 2026-11-18, who reported that it works.
+Accepted in v1.3.1.0. In force. Extended in v1.3.2.0 with the clovi codes ([[v1.3.2.0 clovi.ru and page links]]). 1.3.1.0 (`a5bc93c`), 1.3.1.1 (`584def6`) and 1.3.2.0 (`ef44923`) were never uploaded, so the codes first reach Modrinth with 1.3.2.1, which ships the 1.3.2.0 mod code ([[v1.3.2.1 Release notes since the last upload]]). Checked in game by the owner with 1.3.2.0 on 2026-11-18, who reported that it works. On 2026-11-24 the owner reported that PepeLand still refuses books with pictures written as codes; 1.4.0.0 adds an opt-in hidden form on top of this decision, which stays the default: [[Hide pictures as a caption with an invisible code]].
 
 ## Context
 
@@ -77,7 +78,7 @@ Keep visible tags; store the link as a code, never as a web address.
 - **Codes are wire format.** Never rename `imgur:`, `clovi:` (with its `post/` part) or `u:`, and never change the base64url alphabet.
 - A `u:` code is about a third longer than its link: a 255-character ASCII link, the most the URL field takes, becomes a 342-character code out of the page's 1024.
 - Players without the mod see a code in the tag and cannot copy the address from the text.
-- A filter that blocks the word `imgur` or `clovi` would still catch those codes. No real server filter has been tried yet.
+- A filter that blocks the word `imgur` or `clovi` would still catch those codes. The first real server filter reported, PepeLand's on 2026-11-24, refuses books with codes too; what it matches is unknown. See [[Hide pictures as a caption with an invisible code]].
 - A `clovi:post/` code stores the post, not the picture, so every reader's client fetches the post page once before the picture. See [[Follow a page's preview picture once]].
 
 ## References

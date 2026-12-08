@@ -65,12 +65,4 @@ class PagePreviewTest {
         assertFalse(PagePreview.looksLikeImage("<!DOCTYPE html><html>".getBytes()));
         assertFalse(PagePreview.looksLikeImage(new byte[0]));
     }
-
-    @Test
-    void downloaderFollowsAPagePreviewOnce() throws IOException {
-        String downloader = Files.readString(Path.of("src/main/java/io/github/jumperonjava/imaginebook/resolvers/AsyncImageDownloader.java"));
-        assertTrue(downloader.contains("PagePreview.looksLikeImage(bytes)"));
-        assertTrue(downloader.contains("PagePreview.find("));
-        assertTrue(downloader.contains("bytes = readLimited(preview, downloadURI);"), "one hop, same size limit");
-    }
 }

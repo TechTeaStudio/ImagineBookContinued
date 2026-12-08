@@ -2,7 +2,6 @@ package io.github.jumperonjava.imaginebook.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import io.github.jumperonjava.imaginebook.ImageSerializer;
-import io.github.jumperonjava.imaginebook.Imaginebook;
 import io.github.jumperonjava.imaginebook.image.ImageData;
 import io.github.jumperonjava.imaginebook.util.ImageTags;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -17,7 +16,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.List;
 
 @Mixin(BookViewScreen.class)
@@ -41,18 +39,7 @@ public abstract class BookScreenMixin extends Screen {
     private void imaginebook$parse(BookViewScreen.BookAccess access) {
         imaginebook$pages.clear();
         for (Component text : access.pages()) {
-            String page = text.getString();
-            List<ImageData> images = new ArrayList<>();
-            if (page.length() == Imaginebook.LENGTH) {
-                try {
-                    String[] lines = page.split("\n");
-                    images.addAll(ImageSerializer.deserializeImageMetadata(Base64.getDecoder().decode(lines[lines.length - 1])));
-                } catch (RuntimeException e) {
-                    Imaginebook.LOGGER.warn("Invalid legacy book image metadata", e);
-                }
-            }
-            images.addAll(ImageSerializer.parseSafeModeImages(page));
-            imaginebook$pages.add(images);
+            imaginebook$pages.add(ImageSerializer.parsePage(text.getString()));
         }
     }
 

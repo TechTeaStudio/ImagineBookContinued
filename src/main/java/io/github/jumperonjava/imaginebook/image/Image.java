@@ -38,15 +38,19 @@ public class Image implements BookDrawable {
 
     @Override
     public void render(GuiGraphicsExtractor context) {
-        VersionFunctions.drawTexture(context, this.getIdentifier(),
+        draw(context, this.getIdentifier(), getSize());
+    }
+
+    static void draw(GuiGraphicsExtractor context, Identifier identifier, ImageSize size) {
+        VersionFunctions.drawTexture(context, identifier,
                 0,
                 0,
                 (float) 0,
                 (float) 0,
-                getSize().getWidth(),
-                getSize().getHeight(),
-                getSize().getWidth(),
-                getSize().getHeight()
+                size.getWidth(),
+                size.getHeight(),
+                size.getWidth(),
+                size.getHeight()
         );
     }
 

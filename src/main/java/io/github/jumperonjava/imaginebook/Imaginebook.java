@@ -21,7 +21,6 @@ import java.util.Map;
 public final class Imaginebook {
     public static final String MOD_ID = "imaginebook";
     public static Logger LOGGER = LoggerFactory.getLogger("ImagineBook");
-    public static final String TEST_BALLER = "https://i.kym-cdn.com/photos/images/original/002/461/188/20d.png";
 
     public static void init() {
         createImagineBookFolder();
@@ -30,12 +29,6 @@ public final class Imaginebook {
     }
 
     public static int LENGTH = 1023;
-    public static boolean cancelledFinalize = false;
-
-    /** A single-picture imgur.com page as its direct link; albums and galleries stay pages (see LinkCodes). */
-    public static String fixImgurLink(String link) {
-        return LinkCodes.directImgurLink(link);
-    }
 
     public static Path getCachePath(){
 
@@ -68,10 +61,6 @@ public final class Imaginebook {
 
     public static boolean resolverExists(String resolver) {
         return resolvers.containsKey(resolver);
-    }
-
-    public void cleanFiles(){
-
     }
 
     public static void createImagineBookFolder() {

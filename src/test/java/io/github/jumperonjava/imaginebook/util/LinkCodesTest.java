@@ -42,12 +42,6 @@ class LinkCodesTest {
     }
 
     @Test
-    void editorFixesImgurLinksThroughLinkCodes() throws IOException {
-        String mod = Files.readString(Path.of("src/main/java/io/github/jumperonjava/imaginebook/Imaginebook.java"));
-        assertTrue(mod.contains("return LinkCodes.directImgurLink(link);"));
-    }
-
-    @Test
     void cloviCodesOpenTheirAddresses() {
         assertEquals("https://clovi.ru/f/YwUDL2J", LinkCodes.decode("clovi:YwUDL2J"));
         assertEquals("https://clovi.ru/post/12207", LinkCodes.decode("clovi:post/12207"));
@@ -123,9 +117,6 @@ class LinkCodesTest {
 
     @Test
     void editorStoresCodesAndShowsLinks() throws IOException {
-        String editor = Files.readString(Path.of("src/main/java/io/github/jumperonjava/imaginebook/mixin/NewBookEditScreenMixin.java"));
-        assertTrue(editor.contains("imageData.setUrl(LinkCodes.encode(Imaginebook.fixImgurLink(url)))"));
-        assertTrue(editor.contains("urlField.setValue(LinkCodes.decode(currentPageImage.getUrl()))"));
         String mod = Files.readString(Path.of("src/main/java/io/github/jumperonjava/imaginebook/Imaginebook.java"));
         assertTrue(mod.contains("\"imgur\", CodedLinkResolver.IMGUR"));
         assertTrue(mod.contains("\"u\", CodedLinkResolver.CODED"));

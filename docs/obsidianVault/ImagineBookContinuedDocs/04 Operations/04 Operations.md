@@ -10,8 +10,9 @@ related:
   - "[[Build and Test]]"
   - "[[Release to Modrinth]]"
   - "[[Publish to Modrinth from version tags with an in-repo script]]"
+  - "[[v1.5.0.0 Quality rework, Scribble, animated GIFs]]"
 created: 2026-11-17
-updated: 2026-11-18
+updated: 2026-12-08
 ---
 
 # 04 Operations
@@ -34,7 +35,7 @@ How the mod is built, checked and shipped to players.
 
 ## Status
 
-- Two runbooks, matching version 1.3.2.1 (71 JUnit and 18 Python tests).
+- Two runbooks, matching version 1.5.0.0 (177 JUnit tests, and the release script's 18 Python tests). The Mixin smoke passes with Stendhal and with `--scribble`. 1.5.0.0 is not released yet; it is tagged `v<VERSION>` on `product` when the owner asks (see [[v1.5.0.0 Quality rework, Scribble, animated GIFs]]).
 - There is no version bump script yet; `VERSION` and `CHANGELOG.md` are edited by hand and `VersionDriftTest` checks them.
 
 ## All notes

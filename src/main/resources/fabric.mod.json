@@ -3,7 +3,7 @@
   "id": "imaginebook",
   "version": "${version}",
   "name": "ImagineBook Continued",
-  "description": "Add images to written and writable books. A maintained fork of ImagineBook for Minecraft 26.3, compatible with Stendhal.",
+  "description": "Add images and animated GIFs to written and writable books. A maintained fork of ImagineBook for Minecraft 26.3, compatible with Stendhal and Scribble.",
   "authors": ["JavaJumper", "Riflusso"],
   "contributors": ["Bratik17078", "Tech Tea Studio"],
   "contact": { "homepage": "https://modrinth.com/mod/imaginebook-continued" },
@@ -13,5 +13,5 @@
   "entrypoints": { "client": ["io.github.jumperonjava.imaginebook.platform.PlatformEntrypoint"] },
   "mixins": ["imaginebook.mixins.json"],
   "depends": { "fabricloader": ">=0.20.1", "fabric-api": "*", "minecraft": "${minecraft}", "java": ">=25" },
-  "suggests": { "stendhal": "*" }
+  "suggests": { "stendhal": "*", "scribble": "*" }
 }

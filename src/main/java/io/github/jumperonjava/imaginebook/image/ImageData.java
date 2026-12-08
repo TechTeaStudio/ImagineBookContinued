@@ -40,16 +40,15 @@ public class ImageData {
 
     }
 
-    public static boolean isMouseOverImage(ImageData imageData, double mouseX, double mouseY, int i) {
+    public static boolean isMouseOverImage(ImageData imageData, double renderWidth, double renderHeight,
+                                           double mouseX, double mouseY, int i) {
         int bookX = i - 96;
         int bookY = 2;
 
-        var image = imageData.getImage();
-
         double imageX1 = imageData.x() + bookX;
         double imageY1 = imageData.y() + bookY;
-        double imageX2 = imageX1 + imageData.renderWidth();
-        double imageY2 = imageY1 + imageData.renderHeight();
+        double imageX2 = imageX1 + renderWidth;
+        double imageY2 = imageY1 + renderHeight;
 
         double minX = Math.min(imageX1, imageX2);
         double maxX = Math.max(imageX1, imageX2);
@@ -124,12 +123,14 @@ public class ImageData {
                 this.x == that.x &&
                 this.y == that.y &&
                 this.widthFraction == that.widthFraction &&
-                this.heightFraction == that.heightFraction;
+                this.heightFraction == that.heightFraction &&
+                this.rotation == that.rotation &&
+                Objects.equals(this.caption, that.caption);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(getUrl(), x, y, widthFraction, heightFraction);
+        return Objects.hash(getUrl(), x, y, widthFraction, heightFraction, rotation, caption);
     }
 
     @Override
@@ -143,14 +144,16 @@ public class ImageData {
     }
 
     public String bookString() {
-        return String.format(Locale.US, "[%s,%.2f,%.2f,%.2f,%.2f,%.2f]",
-                getUrl(),
-                x,
-                y,
-                widthFraction * 100,
-                heightFraction * 100,
-                rotation
-        ).replaceAll("\\.00(?!\\d)", "").replaceAll("(\\.\\d)0(?!\\d)", "$1");
+        return "[" + getUrl()
+                + "," + number(x)
+                + "," + number(y)
+                + "," + number(widthFraction * 100)
+                + "," + number(heightFraction * 100)
+                + "," + number(rotation) + "]";
+    }
+
+    public static String number(float value) {
+        return String.format(Locale.US, "%.2f", value).replaceAll("\\.00$", "").replaceAll("(\\.\\d)0$", "$1");
     }
 
     public void rotate(float degrees) {
@@ -163,6 +166,6 @@ public class ImageData {
     }
 
     public void setUrl(String url) {
-        this.url = url.replace(",", "");
+        this.url = url.replace(",", "%2C");
     }
 }

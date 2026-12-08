@@ -3,7 +3,7 @@
   "imaginebook.error.too_much_lines": "Text exceeds limit",
   "imaginebook.gui.add": "Add image",
   "imaginebook.gui.remove": "Remove image",
-  "imaginebook.error.too_long_encoded": "Error: encoded images data is too long on these pages: %s",
+  "imaginebook.error.page_full": "The page is full: the picture was not changed. Delete some text first.",
   "imaginebook.gui.used": "Space left on page: %d",
   "imaginebook.gui.urlhere": "Paste link here",
   "imaginebook.gui.extended.false": "Mode: Default",
@@ -12,5 +12,13 @@
   "imaginebook.gui.hide.on": "Hide link: on",
   "imaginebook.gui.hide.off": "Hide link: off",
   "imaginebook.gui.hide.tooltip": "On: Imgur and clovi pictures are written as a caption with an invisible code, so the page text holds no link. Use it only where the server allows pictures in books.",
+  "imaginebook.gui.add.tooltip": "Puts a new picture on this page. Then paste its link into the field below.",
+  "imaginebook.gui.remove.tooltip": "Takes the selected picture off the page.",
+  "imaginebook.gui.url.tooltip": "Link to the picture. It is applied when you press Enter, paste it or click elsewhere.",
+  "imaginebook.gui.x.tooltip": "Horizontal position, in pixels from the left edge of the book. Scroll over the button or the field to move the picture. Hold Ctrl, Shift or Alt to scroll faster.",
+  "imaginebook.gui.y.tooltip": "Vertical position, in pixels from the top edge of the book. Scroll over the button or the field to move the picture. Hold Ctrl, Shift or Alt to scroll faster.",
+  "imaginebook.gui.width.tooltip": "Width, in percent of the picture's own width. Scroll over the button or the field to change it. Hold Ctrl, Shift or Alt to scroll faster.",
+  "imaginebook.gui.height.tooltip": "Height, in percent of the picture's own height. Scroll over the button or the field to change it. Hold Ctrl, Shift or Alt to scroll faster.",
+  "imaginebook.gui.rotation.tooltip": "Rotation, in degrees. Scroll over the button or the field to turn the picture. Hold Ctrl, Shift or Alt to scroll faster.",
   "imaginebook.hidden.caption": "Picture"
 }

@@ -1,59 +1,51 @@
 package io.github.jumperonjava.imaginebook.mixin;
 
-import io.github.jumperonjava.imaginebook.*;
+import io.github.jumperonjava.imaginebook.Config;
 import io.github.jumperonjava.imaginebook.compat.BookEditScreenHooks;
-import io.github.jumperonjava.imaginebook.image.Image;
+import io.github.jumperonjava.imaginebook.editor.BookImageEditor;
 import io.github.jumperonjava.imaginebook.image.ImageData;
-import io.github.jumperonjava.imaginebook.util.DeletedImageData;
+import io.github.jumperonjava.imaginebook.resolvers.AsyncImageDownloader;
+import io.github.jumperonjava.imaginebook.ui.ControlButton;
 import io.github.jumperonjava.imaginebook.util.BookPaste;
 import io.github.jumperonjava.imaginebook.util.ControlPanelLayout;
-import io.github.jumperonjava.imaginebook.util.LinkCodes;
-import io.github.jumperonjava.imaginebook.util.ImageFit;
-import io.github.jumperonjava.imaginebook.util.ImageTags;
 import io.github.jumperonjava.imaginebook.util.HiddenImages;
-import net.minecraft.client.gui.components.Tooltip;
-import io.github.jumperonjava.imaginebook.resolvers.AsyncImageDownloader;
+import io.github.jumperonjava.imaginebook.util.ImageFit;
+import io.github.jumperonjava.imaginebook.util.LinkCodes;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.inventory.BookEditScreen;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.screens.inventory.PageButton;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.MultiLineEditBox;
+import net.minecraft.client.gui.components.Whence;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.BookEditScreen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.InteractionHand;
-import org.jspecify.annotations.Nullable;
+import net.minecraft.network.chat.Style;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.StringUtil;
+import net.minecraft.world.item.component.WritableBookContent;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import net.minecraft.world.item.component.WritableBookContent;
-
-import net.minecraft.client.gui.components.MultiLineEditBox;
-import net.minecraft.client.gui.components.Whence;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.network.chat.Style;
-import net.minecraft.util.StringUtil;
-import net.minecraft.client.gui.screens.inventory.BookSignScreen;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
-import java.util.function.Function;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
-import static io.github.jumperonjava.imaginebook.image.ImageData.isMouseOverImage;
-
+/**
+ * The vanilla book editor as a thin adapter over {@link BookImageEditor}: this class owns the widgets,
+ * the drawing and the mouse and key events; which pictures a page has, which one is selected and every
+ * change to them is decided there.
+ */
 @Mixin(BookEditScreen.class)
 public abstract class NewBookEditScreenMixin extends Screen implements BookEditScreenHooks {
 
@@ -65,13 +57,6 @@ public abstract class NewBookEditScreenMixin extends Screen implements BookEditS
     private List<String> pages;
 
     @Shadow
-    private PageButton forwardButton;
-    @Shadow
-    private PageButton backButton;
-    @Shadow
-    private Component numberOfPages;
-
-    @Shadow
     private MultiLineEditBox page;
 
     @Shadow
@@ -80,10 +65,114 @@ public abstract class NewBookEditScreenMixin extends Screen implements BookEditS
     @Shadow
     private void updateButtonVisibility() { throw new AssertionError(); }
 
-    private Component imaginebook$pasteError;
+    @Unique private BookImageEditor imaginebook$editor;
+    @Unique private int imaginebook$shownPage = -1;
+
+    @Unique private EditBox imaginebook$urlField;
+    @Unique private EditBox imaginebook$xPosField;
+    @Unique private EditBox imaginebook$widthField;
+    @Unique private EditBox imaginebook$yPosField;
+    @Unique private EditBox imaginebook$heightField;
+    @Unique private EditBox imaginebook$spinField;
+
+    @Unique private Button imaginebook$xPosButton;
+    @Unique private Button imaginebook$yPosButton;
+    @Unique private Button imaginebook$widthButton;
+    @Unique private Button imaginebook$heightButton;
+    @Unique private Button imaginebook$spinButton;
+
+    @Unique private Button imaginebook$removeButton;
+    @Unique private Button imaginebook$addButton;
+    @Unique private Button imaginebook$hideButton;
+
+    // Set while the fields are filled from the selected picture: EditBox.setValue always calls the
+    // responder, which rounded 37.5 % to 38 % and rewrote the page on a mere selection.
+    @Unique private boolean imaginebook$updatingFields;
+    @Unique private boolean imaginebook$linkFocused;
+
+    // The picture whose link was just entered: fitted into the page once it has loaded (ImageFit).
+    @Unique private int imaginebook$fitImage = -1;
+    @Unique private int imaginebook$fitPage = -1;
+
+    protected NewBookEditScreenMixin(Component title) {
+        super(title);
+    }
+
+    @Unique
+    private BookImageEditor imaginebook$editor() {
+        if (imaginebook$editor == null) {
+            imaginebook$editor = new BookImageEditor(
+                    BookImageEditor.Page.of(() -> imaginebook$pageText(), text -> imaginebook$setPageText(text),
+                            WritableBookContent.PAGE_EDIT_LENGTH),
+                    image -> imaginebook$write(image),
+                    image -> image.getImage().getSize().getWidth(),
+                    image -> image.getImage().getSize().getHeight());
+        }
+        return imaginebook$editor;
+    }
+
+    @Unique
+    private String imaginebook$pageText() {
+        if (currentPage < 0 || currentPage >= pages.size()) {
+            return "";
+        }
+        return pages.get(currentPage);
+    }
+
+    @Unique
+    private void imaginebook$setPageText(String content) {
+        pages.set(currentPage, content);
+        this.page.setValue(content, true);
+    }
+
+    /** How a picture goes into the page: the hidden form when the toggle is on and the source fits. */
+    @Unique
+    private String imaginebook$write(ImageData image) {
+        return HiddenImages.write(image, Config.INSTANCE.data().hideLinks, I18n.get("imaginebook.hidden.caption"));
+    }
+
+    @Unique
+    private static Component imaginebook$hideLabel() {
+        return Component.translatable(Config.INSTANCE.data().hideLinks ? "imaginebook.gui.hide.on" : "imaginebook.gui.hide.off");
+    }
+
+    /** A page turn, whoever made it (vanilla buttons, keys, Stendhal, a paste), drops selection and drag. */
+    @Unique
+    private void imaginebook$syncPage() {
+        if (imaginebook$shownPage == currentPage) return;
+        imaginebook$shownPage = currentPage;
+        imaginebook$editor().pageChanged();
+        imaginebook$dropControlFocus();
+    }
+
+    @Unique
+    private void imaginebook$dropControlFocus() {
+        if (imaginebook$urlField == null) return;
+        var focused = getFocused();
+        for (var field : List.of(imaginebook$urlField, imaginebook$xPosField, imaginebook$yPosField,
+                imaginebook$widthField, imaginebook$heightField, imaginebook$spinField)) {
+            if (field == focused) {
+                setFocused(null);
+                return;
+            }
+        }
+    }
 
     @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
-    private void imaginebook$paste(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
+    private void imaginebook$keyPressed(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
+        // The link is applied when it is finished (Enter, a paste, leaving the field), not on every
+        // character: each character used to reset the size and start a download.
+        if (imaginebook$urlField != null && imaginebook$urlField.isFocused()) {
+            if (event.isConfirmation()) {
+                imaginebook$commitLink();
+                cir.setReturnValue(true);
+            } else if (event.isPaste()) {
+                imaginebook$urlField.keyPressed(event);
+                imaginebook$commitLink();
+                cir.setReturnValue(true);
+            }
+            return;
+        }
         if (!event.isPaste() || !page.isFocused()) return;
         String clipboard = minecraft.keyboardHandler.getClipboard();
         if (clipboard.isEmpty()) return;
@@ -99,97 +188,38 @@ public abstract class NewBookEditScreenMixin extends Screen implements BookEditS
                                 + (StringUtil.endsWithNewLine(text) ? 1 : 0) <= 14);
         cir.setReturnValue(true);
         if (planned.isEmpty()) {
-            imaginebook$pasteError = Component.translatable("imaginebook.error.paste_too_large", WritableBookContent.MAX_PAGES);
+            imaginebook$editor().fail("imaginebook.error.paste_too_large", WritableBookContent.MAX_PAGES);
             return;
         }
         var result = planned.get();
         pages.remove(currentPage);
         pages.addAll(currentPage, result.pages());
         currentPage += result.cursorPage();
-        currentEdited = -1;
-        draggedByMouse = -1;
+        imaginebook$shownPage = currentPage;
+        imaginebook$editor().pageChanged();
         updatePageContent();
         updateButtonVisibility();
         textField.setSelecting(false);
         textField.seekCursor(Whence.ABSOLUTE, result.cursorOffset());
-        imaginebook$pasteError = null;
-        updateDisplayImages();
+        imaginebook$editor().clearError();
     }
 
-    private EditBox urlField;
-    private EditBox xPosField;
-    private EditBox widthField;
-    private EditBox yPosField;
-    private EditBox heightField;
-    private EditBox spinField;
-
-    private Button xPosButton;
-    private Button yPosButton;
-    private Button widthButton;
-    private Button heightButton;
-    private Button spinButton;
-
-    private Button removeButton;
-    private Button addButton;
-    private Button hideButton;
-    private Component error;
-
-    /** How a picture goes into the page: the hidden form when the toggle is on and the source fits. */
-    private String imaginebook$write(ImageData image) {
-        return HiddenImages.write(image, Config.INSTANCE.data().hideLinks, I18n.get("imaginebook.hidden.caption"));
-    }
-
-    private static Component imaginebook$hideLabel() {
-        return Component.translatable(Config.INSTANCE.data().hideLinks ? "imaginebook.gui.hide.on" : "imaginebook.gui.hide.off");
-    }
-
-    protected NewBookEditScreenMixin(Component title) {
-        super(title);
-    }
-
-    List<List<ImageData>> display_pages = new ArrayList<>();
-
-    @Inject(method = "<init>", at = @At("TAIL"))
-
-    void construct(Player player, ItemStack stack, InteractionHand hand, WritableBookContent writableBookContent, CallbackInfo ci) {
-
-        for (int i = 0; i < 250; i++) {
-            display_pages.add(new ArrayList<>());
+    @Unique
+    private void imaginebook$commitLink() {
+        if (imaginebook$urlField == null) return;
+        var editor = imaginebook$editor();
+        if (editor.setLink(imaginebook$urlField.getValue())) {
+            imaginebook$fitImage = editor.selectedIndex();
+            imaginebook$fitPage = currentPage;
+            imaginebook$updateFields();
         }
-        updateDisplayImages();
     }
 
-    void updateDisplayImages() {
-        for (int i = 0; i < pages.size(); i++) {
-            var page = pages.get(i);
-            display_pages.set(i, ImageSerializer.parseSafeModeImages(page));
-        }
-        currentEdited = Math.min(currentEdited, display_pages.get(currentPage).size() - 1);
-    }
-
-    private String getCurrentPageContent() {
-        if (currentPage >= pages.size()) {
-            return "";
-        }
-        return pages.get(currentPage);
-    }
-
-    private void setCurrentPageContent(String content) {
-        pages.set(currentPage, content);
-
-        this.page.setValue(content, true);
-
-    }
-
-    int currentEdited = -1;
-
-    // The picture whose link was just entered: fitted into the page once it has loaded (ImageFit).
-    private int imaginebook$fitImage = -1;
-    private int imaginebook$fitPage = -1;
-
+    @Unique
     private void imaginebook$fitLoaded() {
         if (imaginebook$fitImage < 0) return;
-        ImageData image = imaginebook$fitPage == currentPage ? getCurrentPageImage(imaginebook$fitImage) : null;
+        var editor = imaginebook$editor();
+        ImageData image = imaginebook$fitPage == currentPage ? editor.image(imaginebook$fitImage) : null;
         if (image == null) {
             imaginebook$fitImage = -1;
             return;
@@ -203,39 +233,18 @@ public abstract class NewBookEditScreenMixin extends Screen implements BookEditS
         int index = imaginebook$fitImage;
         imaginebook$fitImage = -1;
         float fraction = ImageFit.percent(drawable.getSize().getWidth(), drawable.getSize().getHeight()) / 100f;
-        mutateImage(index, data -> {
+        editor.mutate(index, data -> {
             data.widthFraction = fraction;
             data.heightFraction = fraction;
             return data;
         });
-        if (currentEdited == index) updateFields();
-    }
-
-    private void setCurrentEdited(int imageId) {
-        currentEdited = imageId;
-        if (currentEdited == -1) {
-            setFocused(null);
-        } else {
-            updateFields();
-        }
-    }
-
-    //current page get
-    @Nullable
-    ImageData getCurrentPageImage(int id) {
-        if (currentPage < 0 || currentPage >= display_pages.size() || id < 0 || id >= display_pages.get(currentPage).size())
-            return null;
-        return display_pages.get(currentPage).get(id);
-    }
-
-    void addCurrentPageImage(ImageData image) {
-        setCurrentPageContent(getCurrentPageContent() + imaginebook$write(image));
-        updateDisplayImages();
+        if (editor.selectedIndex() == index) imaginebook$updateFields();
     }
 
     /** Runs after whoever built the screen (vanilla or Stendhal); see {@link BookEditScreenHooks}. */
     @Override
     public void imaginebook$afterInit() {
+        var editor = imaginebook$editor();
         // Where the controls go, and why they left the bottom edge: ControlPanelLayout.
         List<ControlPanelLayout.Rect> taken = new ArrayList<>();
         for (var child : children()) {
@@ -244,488 +253,236 @@ public abstract class NewBookEditScreenMixin extends Screen implements BookEditS
             }
         }
         var slots = ControlPanelLayout.layout(taken, width, height);
-        int elementHeight = ControlPanelLayout.ROW;
-        int smallFieldWidth = slots.xField().w();
+        int row = ControlPanelLayout.ROW;
 
-        int urlFieldX = slots.url().x();
-        int urlFieldY = slots.url().y();
-        int urlFieldWidth = slots.url().w();
+        // No responder: the link is applied by imaginebook$commitLink() once it is finished.
+        imaginebook$urlField = addRenderableWidget(new EditBox(minecraft.font, slots.url().x(), slots.url().y(),
+                slots.url().w(), row, Component.translatable("imaginebook.gui.urlhere")));
+        imaginebook$urlField.setMaxLength(256);
+        imaginebook$urlField.setTooltip(ControlButton.tooltip("imaginebook.gui.url.tooltip"));
+        imaginebook$linkFocused = false;
 
-        int addButtonX = slots.add().x();
-        int addButtonY = slots.add().y();
-        int addButtonWidth = slots.add().w();
-
-        int removeButtonX = slots.remove().x();
-        int removeButtonY = slots.remove().y();
-        int removeButtonWidth = slots.remove().w();
-
-        int xPosButtonX = slots.xButton().x();
-        int xPosButtonY = slots.xButton().y();
-        int xPosFieldX = slots.xField().x();
-        int xPosFieldY = slots.xField().y();
-
-        int yPosButtonX = slots.yButton().x();
-        int yPosButtonY = slots.yButton().y();
-        int yPosFieldX = slots.yField().x();
-        int yPosFieldY = slots.yField().y();
-
-        int widthButtonX = slots.widthButton().x();
-        int widthButtonY = slots.widthButton().y();
-        int widthFieldX = slots.widthField().x();
-        int widthFieldY = slots.widthField().y();
-
-        int heightButtonX = slots.heightButton().x();
-        int heightButtonY = slots.heightButton().y();
-        int heightFieldX = slots.heightField().x();
-        int heightFieldY = slots.heightField().y();
-
-        int spinButtonX = slots.spinButton().x();
-        int spinButtonY = slots.spinButton().y();
-        int spinFieldX = slots.spinField().x();
-        int spinFieldY = slots.spinField().y();
-
-        urlField = addRenderableWidget(new EditBox(minecraft.font, urlFieldX, urlFieldY, urlFieldWidth, elementHeight, Component.translatable("imaginebook.gui.urlhere")));
-        urlField.setMaxLength(256);
-        urlField.setResponder((url) -> {
-            var getCurrentEdited = getCurrentEdited();
-            if(getCurrentEdited == null){
-                return;
-            }
-            // The field shows the real link; the book stores its code (LinkCodes), so compare decoded.
-            if (url.equals(LinkCodes.decode(getCurrentEdited.getUrl()))) return;
-            if (url.length() > 255) {
-                urlField.setValue(I18n.get("imaginebook.error.url_too_long"));
-                return;
-            }
-            mutateImage(currentEdited, (imageData -> {
-                imageData.heightFraction = 1;
-                imageData.widthFraction = 1;
-                imageData.setUrl(LinkCodes.encode(Imaginebook.fixImgurLink(url)));
-                return imageData;
-            }));
-            imaginebook$fitImage = currentEdited;
-            imaginebook$fitPage = currentPage;
-        });
-
-        addButton = addRenderableWidget(Button.builder(Component.translatable("imaginebook.gui.add"), (b) -> {
+        imaginebook$addButton = addRenderableWidget(new ControlButton(slots.add(),
+                Component.translatable("imaginebook.gui.add"), "imaginebook.gui.add.tooltip", (b) -> {
             // Starts at the page's text area instead of the book's top-left edge; fitted once its picture loads.
-            var newImage = new ImageData("", (short) ImageFit.PAGE_X, (short) ImageFit.PAGE_Y, 1, 1);
-            addCurrentPageImage(newImage);
-            setCurrentEdited(display_pages.get(currentPage).size() - 1);
-        }).pos(addButtonX, addButtonY).size(addButtonWidth, elementHeight).build());
+            if (editor.add(new ImageData("", (short) ImageFit.PAGE_X, (short) ImageFit.PAGE_Y, 1, 1))) {
+                imaginebook$updateFields();
+            }
+        }));
 
-        removeButton = addRenderableWidget(Button.builder(Component.translatable("imaginebook.gui.remove"), (b) -> {
-            mutateImage(currentEdited, (imageData -> {
-                setCurrentEdited(-1);
-                return new DeletedImageData();
-            }));
-        }).pos(removeButtonX, removeButtonY).size(removeButtonWidth, elementHeight).build());
+        imaginebook$removeButton = addRenderableWidget(new ControlButton(slots.remove(),
+                Component.translatable("imaginebook.gui.remove"), "imaginebook.gui.remove.tooltip", (b) -> {
+            if (editor.remove()) setFocused(null);
+        }));
 
-        xPosButton = addRenderableWidget(Button.builder(Component.literal("⇄"), (b) -> {
-        }).pos(xPosButtonX, xPosButtonY).size(20, elementHeight).build());
-        xPosField = addRenderableWidget(new EditBox(minecraft.font, xPosFieldX, xPosFieldY, smallFieldWidth, elementHeight, Component.empty()));
-        xPosField.setResponder(createSetter(x -> {
-            mutateImage(currentEdited, (imageData -> {
-                imageData.x = x;
-                return imageData;
-            }));
-        }, xPosField));
-
-        yPosButton = addRenderableWidget(Button.builder(Component.literal("⇅"), (b) -> {
-        }).pos(yPosButtonX, yPosButtonY).size(20, elementHeight).build());
-        yPosField = addRenderableWidget(new EditBox(minecraft.font, yPosFieldX, yPosFieldY, smallFieldWidth, elementHeight, Component.empty()));
-        yPosField.setResponder(createSetter(y -> {
-            mutateImage(currentEdited, (imageData -> {
-                imageData.y = y;
-                return imageData;
-            }));
-        }, yPosField));
-
-        widthButton = addRenderableWidget(Button.builder(Component.literal("⇔"), (b) -> {
-        }).pos(widthButtonX, widthButtonY).size(20, elementHeight).build());
-        widthField = addRenderableWidget(new EditBox(minecraft.font, widthFieldX, widthFieldY, smallFieldWidth, elementHeight, Component.empty()));
-        widthField.setResponder(createSetter(w -> {
-            mutateImage(currentEdited, (imageData -> {
-                imageData.widthFraction = (float) Math.round(w) / 100;
-                return imageData;
-            }));
-        }, widthField));
-
-        heightButton = addRenderableWidget(Button.builder(Component.literal("⇕"), (b) -> {
-        }).pos(heightButtonX, heightButtonY).size(20, elementHeight).build());
-        heightField = addRenderableWidget(new EditBox(minecraft.font, heightFieldX, heightFieldY, smallFieldWidth, elementHeight, Component.empty()));
-        heightField.setResponder(createSetter(h -> {
-            mutateImage(currentEdited, (imageData -> {
-                imageData.heightFraction = (float) Math.round(h) / 100;
-                return imageData;
-            }));
-        }, heightField));
-
-        spinButton = addRenderableWidget(Button.builder(Component.literal("↻"), (b) -> {
-        }).pos(spinButtonX, spinButtonY).size(20, elementHeight).build());
-        spinField = addRenderableWidget(new EditBox(minecraft.font, spinFieldX, spinFieldY, smallFieldWidth, elementHeight, Component.empty()));
-        spinField.setResponder(createSetter(h -> {
-            mutateImage(currentEdited, (imageData -> {
-                imageData.rotation = 0;
-                imageData.rotate(h);
-                return imageData;
-            }));
-        }, spinField));
+        imaginebook$xPosButton = imaginebook$scrollButton("⇄", slots.xButton(), "imaginebook.gui.x.tooltip");
+        imaginebook$xPosField = imaginebook$numberField(slots.xField(), "imaginebook.gui.x.tooltip", editor::setX);
+        imaginebook$yPosButton = imaginebook$scrollButton("⇅", slots.yButton(), "imaginebook.gui.y.tooltip");
+        imaginebook$yPosField = imaginebook$numberField(slots.yField(), "imaginebook.gui.y.tooltip", editor::setY);
+        imaginebook$widthButton = imaginebook$scrollButton("⇔", slots.widthButton(), "imaginebook.gui.width.tooltip");
+        imaginebook$widthField = imaginebook$numberField(slots.widthField(), "imaginebook.gui.width.tooltip", editor::setWidthPercent);
+        imaginebook$heightButton = imaginebook$scrollButton("⇕", slots.heightButton(), "imaginebook.gui.height.tooltip");
+        imaginebook$heightField = imaginebook$numberField(slots.heightField(), "imaginebook.gui.height.tooltip", editor::setHeightPercent);
+        imaginebook$spinButton = imaginebook$scrollButton("↻", slots.spinButton(), "imaginebook.gui.rotation.tooltip");
+        imaginebook$spinField = imaginebook$numberField(slots.spinField(), "imaginebook.gui.rotation.tooltip", editor::setRotation);
 
         // Global switch, saved in imaginebook.json; pressing it rewrites the selected picture at once.
-        var hideSlot = slots.hide();
-        hideButton = addRenderableWidget(Button.builder(imaginebook$hideLabel(), (b) -> {
+        imaginebook$hideButton = addRenderableWidget(new ControlButton(slots.hide(), imaginebook$hideLabel(),
+                "imaginebook.gui.hide.tooltip", (b) -> {
             Config.INSTANCE.mutateData(d -> {
                 d.hideLinks = !d.hideLinks;
                 return d;
             });
             b.setMessage(imaginebook$hideLabel());
-            if (currentEdited != -1) mutateImage(currentEdited, d -> d);
-        }).tooltip(Tooltip.create(Component.translatable("imaginebook.gui.hide.tooltip")))
-                .pos(hideSlot.x(), hideSlot.y()).size(hideSlot.w(), elementHeight).build());
+            editor.mutateSelected(d -> d);
+        }));
 
-        hideButton.visible = false;
-        removeButton.visible = false;
-        urlField.setVisible(false);
-        xPosField.setVisible(false);
-        xPosButton.visible = false;
-        yPosField.setVisible(false);
-        yPosButton.visible = false;
-        widthField.setVisible(false);
-        widthButton.visible = false;
-        heightField.setVisible(false);
-        heightButton.visible = false;
-        spinField.setVisible(false);
-        spinButton.visible = false;
-
-        updateFields();
+        imaginebook$showControls(false);
+        imaginebook$updateFields();
     }
 
-    private ImageData getCurrentEdited() {
-        return getCurrentPageImage(currentEdited);
+    @Unique
+    private Button imaginebook$scrollButton(String label, ControlPanelLayout.Slot slot, String tooltipKey) {
+        return addRenderableWidget(ControlButton.scrollTarget(label, slot, tooltipKey));
     }
 
-    private void updateFields() {
-        List<Integer> pageErrors = new ArrayList<>();
-        if (pageErrors.size() > 0) {
-                        Imaginebook.cancelledFinalize = true;
-            error = Component.translatable("imaginebook.error.too_long_encoded", String.join(", ", pageErrors.stream().map(s -> String.valueOf(s + 1)).toArray(String[]::new)));
-        } else {
-            Imaginebook.cancelledFinalize = false;
-            error = Component.empty();
-        }
-
-        if (currentEdited == -1 || urlField == null)
-            return;
-
-        var currentPageImage = getCurrentEdited();
-
-        if (currentPageImage != null) {
-            urlField.setValue(LinkCodes.decode(currentPageImage.getUrl()));
-
-            String xpos = String.valueOf((int) currentPageImage.x());
-            xPosField.setValue(xpos);
-
-            String ypos = String.valueOf((int) currentPageImage.y());
-            yPosField.setValue(ypos);
-
-            String width = String.valueOf(currentPageImage.widthFraction() * 100);
-            widthField.setValue(width);
-
-            String height = String.valueOf(currentPageImage.heightFraction() * 100);
-            heightField.setValue(height);
-
-            spinField.setValue(currentPageImage.rotation + "");
-        }
-    }
-
-    Consumer<String> createSetter(Consumer<Float> setter, EditBox fieldWidget) {
-        return (value) -> {
+    @Unique
+    private EditBox imaginebook$numberField(ControlPanelLayout.Slot slot, String tooltipKey, Consumer<Float> setter) {
+        EditBox field = addRenderableWidget(new EditBox(minecraft.font, slot.x(), slot.y(), slot.w(),
+                ControlPanelLayout.ROW, Component.empty()));
+        field.setTooltip(ControlButton.tooltip(tooltipKey));
+        field.setResponder(value -> {
+            if (imaginebook$updatingFields) return;
             try {
                 float number = Float.parseFloat(value);
                 if (String.valueOf(Math.round(number)).equals("0")) {
                     setter.accept(0f);
-                } else if (!fieldWidget.getValue().equals(String.valueOf(Math.round(number)))) {
-                    fieldWidget.setValue(String.valueOf(Math.round(number)));
+                } else if (!field.getValue().equals(String.valueOf(Math.round(number)))) {
+                    field.setValue(String.valueOf(Math.round(number)));
                 } else {
                     setter.accept(number);
                 }
             } catch (NumberFormatException e) {
 
             }
-        };
+        });
+        return field;
+    }
+
+    @Unique
+    private void imaginebook$showControls(boolean editing) {
+        imaginebook$removeButton.visible = editing;
+        for (var field : List.of(imaginebook$urlField, imaginebook$xPosField, imaginebook$yPosField,
+                imaginebook$widthField, imaginebook$heightField, imaginebook$spinField)) {
+            field.setVisible(editing);
+        }
+        for (var button : List.of(imaginebook$xPosButton, imaginebook$yPosButton, imaginebook$widthButton,
+                imaginebook$heightButton, imaginebook$spinButton, imaginebook$hideButton)) {
+            button.visible = editing;
+        }
+    }
+
+    @Unique
+    private void imaginebook$updateFields() {
+        ImageData image = imaginebook$editor().selected();
+        if (image == null || imaginebook$urlField == null)
+            return;
+        imaginebook$updatingFields = true;
+        try {
+            imaginebook$urlField.setValue(LinkCodes.decode(image.getUrl()));
+            imaginebook$xPosField.setValue(String.valueOf((int) image.x()));
+            imaginebook$yPosField.setValue(String.valueOf((int) image.y()));
+            imaginebook$widthField.setValue(ImageData.number(image.widthFraction() * 100));
+            imaginebook$heightField.setValue(ImageData.number(image.heightFraction() * 100));
+            imaginebook$spinField.setValue(ImageData.number(image.rotation));
+        } finally {
+            imaginebook$updatingFields = false;
+        }
+    }
+
+    /** A widget other than the page text, which covers the pictures, is under the mouse. */
+    @Unique
+    private boolean imaginebook$overWidget(double mouseX, double mouseY) {
+        for (var child : children()) {
+            if (child != page && child.isMouseOver(mouseX, mouseY)) return true;
+        }
+        return false;
+    }
+
+    @Unique
+    private BookImageEditor.Field imaginebook$controlUnder(double mouseX, double mouseY) {
+        if (imaginebook$xPosButton.isMouseOver(mouseX, mouseY) || imaginebook$xPosField.isMouseOver(mouseX, mouseY))
+            return BookImageEditor.Field.X;
+        if (imaginebook$yPosButton.isMouseOver(mouseX, mouseY) || imaginebook$yPosField.isMouseOver(mouseX, mouseY))
+            return BookImageEditor.Field.Y;
+        if (imaginebook$widthButton.isMouseOver(mouseX, mouseY) || imaginebook$widthField.isMouseOver(mouseX, mouseY))
+            return BookImageEditor.Field.WIDTH;
+        if (imaginebook$heightButton.isMouseOver(mouseX, mouseY) || imaginebook$heightField.isMouseOver(mouseX, mouseY))
+            return BookImageEditor.Field.HEIGHT;
+        if (imaginebook$spinButton.isMouseOver(mouseX, mouseY) || imaginebook$spinField.isMouseOver(mouseX, mouseY))
+            return BookImageEditor.Field.ROTATION;
+        return null;
     }
 
     @Override
-    public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent click, boolean doubled) {
-
-        var images = display_pages.get(currentPage);
-
-        boolean inSigningScreen = minecraft.gui.screen() instanceof BookSignScreen;
-        if (inSigningScreen)
-            return false;
-        var buttons = new Button[]{forwardButton, backButton};
-
-        for (var button : buttons) {
-            // Another editor mod (Stendhal) may build the screen without the vanilla page buttons.
-            if (button == null) continue;
-
-            if (button.isMouseOver(click.x(), click.y())) {
-                button.onPress(click);
-
-                return true;
-
-            }
+    public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
+        imaginebook$syncPage();
+        if (imaginebook$urlField != null && imaginebook$urlField.isFocused()
+                && !imaginebook$urlField.isMouseOver(click.x(), click.y())) {
+            imaginebook$commitLink();
         }
-        int i = 0;
-        for (var image : images) {
-
-            if (isMouseOver(image, click.x(), click.y())) {
-
-                setCurrentEdited(i);
-                draggedByMouse = i;
-
+        // Buttons and fields win over a picture lying across them, and only the left button picks one.
+        if (click.button() == 0 && !imaginebook$overWidget(click.x(), click.y())) {
+            if (imaginebook$editor().selectAt(click.x(), click.y(), width / 2)) {
+                imaginebook$updateFields();
                 return true;
-
             }
-            i++;
-        }
-
-        //Workaround so if you click on book area it unfocuses elements like text fields
-
-        if (isMouseOver(new ImageData("", (short) 0, (short) 0, (short) 192, (short) 192), click.x(), click.y())) {
-
             setFocused(null);
         }
-
-        return super.mouseClicked(click, doubled);
-
+        boolean handled = super.mouseClicked(click, doubled);
+        imaginebook$syncPage();
+        return handled;
     }
 
-    public int draggedByMouse = -1;
-    public double bufferX, bufferY;
-
     @Override
-    public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent click, double deltaX, double deltaY) {
-
+    public boolean mouseDragged(MouseButtonEvent click, double deltaX, double deltaY) {
         if (click.button() != 0)
-
             return false;
-
-        if (draggedByMouse != -1) {
-            bufferX += deltaX;
-            bufferY += deltaY;
-            mutateImage(draggedByMouse, (imageData -> {
-                imageData.x += (int) bufferX;
-                imageData.y += (int) bufferY;
-                return imageData;
-            }));
-            bufferX -= (int) bufferX;
-            bufferY -= (int) bufferY;
-
-            updateFields();
+        imaginebook$syncPage();
+        var editor = imaginebook$editor();
+        if (editor.dragging()) {
+            editor.drag(deltaX, deltaY);
+            imaginebook$updateFields();
             return true;
         }
-
         return super.mouseDragged(click, deltaX, deltaY);
-
     }
 
     @Override
-    public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent click) {
-
-        if (draggedByMouse != -1) {
-            updateFields();
-            draggedByMouse = -1;
+    public boolean mouseReleased(MouseButtonEvent click) {
+        var editor = imaginebook$editor();
+        if (editor.dragging()) {
+            imaginebook$updateFields();
+            editor.endDrag();
         }
-
         return super.mouseReleased(click);
-
-    }
-
-    void mutateImage(int id, Function<ImageData, ImageData> function) {
-        if (getCurrentPageImage(id) == null)
-            return;
-        var original = new ImageData(getCurrentPageImage(id));
-        var modifiedImage = function.apply(original);
-        // Count image tags only, exactly as the picture list does; counting every [..] rewrote "[1]" instead (1.3.1.0).
-        setCurrentPageContent(ImageTags.replace(getCurrentPageContent(), id, imaginebook$write(modifiedImage)));
-        updateDisplayImages();
     }
 
     @Override
-
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-
-        boolean inSigningScreen = minecraft.gui.screen() instanceof BookSignScreen;
-        if ( !inSigningScreen ) {
-            verticalAmount = Math.signum(verticalAmount);
-
-            if (minecraft.hasControlDown()) {
-
-                verticalAmount *= 5;
-            }
-
-            if (minecraft.hasShiftDown()) {
-
-                verticalAmount *= 5;
-            }
-
-            if (minecraft.hasAltDown()) {
-
-                verticalAmount *= 5;
-            }
-            boolean pressed = false;
-            if (getCurrentEdited() != null && xPosButton != null) {
-                final double finalVerticalAmount = verticalAmount;
-                Image.ImageSize currentNativeImage = getCurrentEdited().getImage().getSize();
-                if (xPosButton.isMouseOver(mouseX, mouseY) || xPosField.isMouseOver(mouseX, mouseY)) {
-                    mutateImage(currentEdited, (imageData -> {
-                        imageData.x += (float) finalVerticalAmount;
-                        return imageData;
-                    }));
-                    pressed = true;
-                }
-                if (yPosButton.isMouseOver(mouseX, mouseY) || yPosField.isMouseOver(mouseX, mouseY)) {
-                    mutateImage(currentEdited, (imageData -> {
-                        imageData.y += (float) finalVerticalAmount;
-                        return imageData;
-                    }));
-                    pressed = true;
-                }
-                if (widthButton.isMouseOver(mouseX, mouseY) || widthField.isMouseOver(mouseX, mouseY)) {
-                    mutateImage(currentEdited, (imageData -> {
-                        imageData.widthFraction += (float) (finalVerticalAmount / currentNativeImage.getWidth());
-                        return imageData;
-                    }));
-                    pressed = true;
-                }
-                if (heightButton.isMouseOver(mouseX, mouseY) || heightField.isMouseOver(mouseX, mouseY)) {
-                    mutateImage(currentEdited, (imageData -> {
-                        imageData.heightFraction += (float) (finalVerticalAmount / currentNativeImage.getHeight());
-                        return imageData;
-                    }));
-                    pressed = true;
-                }
-                if (spinButton.isMouseOver(mouseX, mouseY) || spinField.isMouseOver(mouseX, mouseY)) {
-                    if (verticalAmount == 25)
-                        verticalAmount = 15;
-                    if (verticalAmount == 125)
-                        verticalAmount = 90;
-                    if (verticalAmount == -25)
-                        verticalAmount = -15;
-                    if (verticalAmount == -125)
-                        verticalAmount = -90;
-
-                    mutateImage(currentEdited, (imageData -> {
-                        imageData.rotate((float) finalVerticalAmount);
-                        return imageData;
-                    }));
-                    pressed = true;
-                }
-            }
-
-            if (!pressed) {
-                int targetImage1 = -1;
-                int i = 0;
-                for (ImageData image : display_pages.get(currentPage)) {
-                    if (isMouseOver(image, mouseX, mouseY)) {
-                        if (targetImage1 == -1) {
-                            targetImage1 = i;
-                            break;
-                        }
-                    }
-                    i++;
-                }
-                if (draggedByMouse != -1)
-                    targetImage1 = draggedByMouse;
-
-                final double finalVerticalAmount = verticalAmount;
-                mutateImage(targetImage1, targetImage -> {
-                    var localVerticalAmount = finalVerticalAmount;
-                    if (targetImage != null) {
-
-                        if (minecraft.hasShiftDown() || minecraft.hasAltDown()) {
-
-                            localVerticalAmount /= 5;
-                        }
-                        double pow = Math.pow(1.00 + Math.abs(localVerticalAmount * 0.01), Math.signum(localVerticalAmount));
-
-                        var min = Math.min(targetImage.renderWidth(), targetImage.renderHeight());
-                        if (Math.abs(min - min * pow) < 1) {
-                            pow = (min + localVerticalAmount) / min;
-                        }
-
-                        if (!minecraft.hasAltDown()) {
-
-                            targetImage.widthFraction *= pow;
-                        }
-
-                        if (!minecraft.hasShiftDown()) {
-
-                            targetImage.heightFraction *= pow;
-                        }
-
-                    }
-                    return targetImage;
-                });
-
-            }
-            updateFields();
-            if (pressed) {
+        imaginebook$syncPage();
+        var editor = imaginebook$editor();
+        boolean shift = minecraft.hasShiftDown();
+        boolean alt = minecraft.hasAltDown();
+        double step = BookImageEditor.scrollStep(verticalAmount, minecraft.hasControlDown(), shift, alt);
+        if (editor.selected() != null && imaginebook$xPosButton != null) {
+            var control = imaginebook$controlUnder(mouseX, mouseY);
+            if (control != null) {
+                editor.nudge(control, step);
                 minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
-                updateFields();
+                imaginebook$updateFields();
                 return true;
             }
         }
-
-        return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
-
+        editor.scaleAt(mouseX, mouseY, width / 2, step, shift, alt);
+        imaginebook$updateFields();
+        return super.mouseScrolled(mouseX, mouseY, horizontalAmount, step);
     }
 
     @Inject(method = "extractRenderState", at = @At("HEAD"))
     private void imaginebook$render(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
-        if (imaginebook$pasteError != null) {
-            context.centeredText(font, imaginebook$pasteError, width / 2, height - 64, 0xffff6464);
-        }
-        updateDisplayImages();
-        if (currentPage < 0 || currentPage >= display_pages.size()) return;
-        imaginebook$fitLoaded();
-        boolean editing = getCurrentEdited() != null;
+        imaginebook$syncPage();
+        var editor = imaginebook$editor();
         // The widgets exist only after imaginebook$afterInit(); never assume they do (Stendhal crash).
-        if (removeButton != null) {
-            removeButton.visible = editing;
-            for (var field : List.of(urlField, xPosField, yPosField, widthField, heightField, spinField)) {
-                field.setVisible(editing);
-            }
-            for (var button : List.of(xPosButton, yPosButton, widthButton, heightButton, spinButton, hideButton)) {
-                button.visible = editing;
-            }
+        if (imaginebook$removeButton != null) {
+            boolean linkFocused = imaginebook$urlField.isFocused();
+            if (imaginebook$linkFocused && !linkFocused) imaginebook$commitLink();
+            imaginebook$linkFocused = linkFocused;
+        }
+        imaginebook$fitLoaded();
+        if (imaginebook$removeButton != null) {
+            imaginebook$showControls(editor.selected() != null);
         }
         int bookX = (width - 192) / 2;
-        for (ImageData image : display_pages.get(currentPage).reversed()) {
+        List<ImageData> images = editor.images();
+        for (ImageData image : images.reversed()) {
             image.renderImage(context, bookX, 2);
         }
-        for (ImageData image : display_pages.get(currentPage)) {
-            if (isMouseOver(image, mouseX, mouseY)) {
-                context.fill((int) (bookX + image.x()), (int) (2 + image.y()),
-                        (int) (bookX + image.x() + image.renderWidth()),
-                        (int) (2 + image.y() + image.renderHeight()), 0x0fffffff);
-                break;
-            }
+        ImageData hovered = editor.image(editor.indexAt(mouseX, mouseY, width / 2));
+        if (hovered != null) {
+            context.fill((int) (bookX + hovered.x()), (int) (2 + hovered.y()),
+                    (int) (bookX + hovered.x() + hovered.renderWidth()),
+                    (int) (2 + hovered.y() + hovered.renderHeight()), 0x0fffffff);
         }
     }
 
-    public boolean isMouseOver(ImageData imageData, double mouseX, double mouseY) {
-        return isMouseOverImage(imageData, mouseX, mouseY, this.width / 2);
-    }
-
-    @Inject(method = "saveChanges", at = @At("HEAD"), cancellable = true)
-    void finalizeBook(  CallbackInfo ci) {
-
-        if (Imaginebook.cancelledFinalize) {
-            ci.cancel();
-            return;
+    // At the tail, so the message is drawn above the widgets instead of under them.
+    @Inject(method = "extractRenderState", at = @At("TAIL"))
+    private void imaginebook$renderError(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+        var editor = imaginebook$editor();
+        if (editor.errorKey() != null) {
+            context.centeredText(font, Component.translatable(editor.errorKey(), editor.errorArgs()),
+                    width / 2, height - 64, 0xffff6464);
         }
     }
 }

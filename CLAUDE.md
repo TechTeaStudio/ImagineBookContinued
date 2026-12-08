@@ -9,9 +9,12 @@ Read the global instructions first: `C:\Users\Yaroslav\.claude\CLAUDE.md` (commi
 ## Guardrails (read before changing anything)
 
 - **Stendhal must keep working.** Stendhal (`stendhal.mixins.json`, `BookEditScreenMixin`) injects at the head of `BookEditScreen.init()` and cancels it. Anything ImagineBook injects into `BookEditScreen.init` never runs then, and the 1.2.9 fork crashed on opening a book and quill (`this.removeButton` is null). Editor widgets are created from `ScreenInitMixin`, after `Screen.init(II)V` and `Screen.rebuildWidgets()V` have called `init()`, through `compat/BookEditScreenHooks`. Never add `@Inject(method = "init"...)` to `NewBookEditScreenMixin`; `StendhalCompatSourceTest` fails on it. Every use of an editor widget must tolerate `null`, and so must the page buttons, which Stendhal may assign itself.
-- **`defaultRequire` is 1.** A Mixin that misses its target crashes the game at class load. After touching a Mixin, run `python tools/mixin_smoke.py` (windowless, loads Stendhal too); CI runs `gradlew runMixinSmoke`.
+- **`defaultRequire` is 1.** A Mixin that misses its target crashes the game at class load. After touching a Mixin, run `python tools/mixin_smoke.py` (windowless, loads Stendhal too) and `python tools/mixin_smoke.py --scribble` (loads Scribble, verifies the optional Scribble mixins apply); CI runs `gradlew runMixinSmoke`. The `mixin/scribble` mixins are `@Pseudo` (soft dependency), so `defaultRequire` does not force them when Scribble is absent; they are skipped and log two harmless WARN lines.
 - **LGPL-3.0-only.** The code comes from ImagineBook (JavaJumper, Riflusso) and Bratik17078's 26.x port. Keep `LICENSE`, the credits in `README.md`, `fabric.mod.json` (`authors`, `contributors`) and the Modrinth page. The repository is private, so every published jar goes out with its `-sources.jar` (both jars carry `LICENSE`).
-- **Downloads are bounded.** `AsyncImageDownloader` uses 10 s connect and 15 s read timeouts, a User-Agent, and `RetryPolicy` (3 attempts, 30 s then 60 s). Without them one hanging host stalled every image and a failed image was fetched again every frame.
+- **Downloads are bounded, and the decision logic is pure.** `resolvers/DownloadManager` is a screen- and network-free state machine (one state per address, cache-key, retry timing, the limiter) with IO injected; `resolvers/AsyncImageDownloader` is the thin Minecraft+HTTP adapter (10 s connect, 15 s read, a User-Agent, worker pool). `DownloadManagerTest` covers it headless; do not put download decisions back in the adapter. The limiter (settings in `Config.Data`): `maxConcurrentDownloads`, `maxCachedImages` (LRU eviction releases the texture), `maxDownloadBytes` (early Content-Length reject + streaming cap), `maxImageDimension` (big photos are subsampled and scaled on the worker before caching), `maxGifFrames`. The cache is one file per SHA-1 of the full address; a download is fetched once, oversize is terminal, a `.part` file is moved atomically so a half-written file is never read. `RetryPolicy` is 3 attempts, 30 s then 60 s.
+- **Animated GIFs.** `resolvers/GifAnimation` (pure, JDK ImageIO) decodes every frame with correct disposal compositing, caps frames/pixels, and packs them into one cache file as an `IBGIF1` container; `image/AnimatedImage` registers one texture per frame and cycles them by wall-clock time. Still images (PNG/JPEG/WebP and single-frame GIF) keep the plain-PNG cache path unchanged. `GifAnimationTest` covers the pure parts.
+- **The book editor is a pure, screen-agnostic model.** `editor/BookImageEditor` holds the per-page images, selection, drag, add/remove/mutate with a page-length guard, scroll math and the error state, with no Minecraft screen type (unit-tested in `BookImageEditorTest`). The vanilla editor (`mixin/NewBookEditScreenMixin`) and the Scribble editor (`mixin/scribble/ScribbleBookEditScreenMixin`) are thin adapters over it. Put editor logic in the model, not the mixins.
+- **Scribble support is optional and never bundled.** Scribble replaces the book screens, so `mixin/scribble/*` are `@Pseudo @Mixin(targets = "me.chrr.scribble...", remap = false)` and compile against `compileOnly 'maven.modrinth:scribble'` (local build uses the cached jar in `tools/.cache/`, added to the compile classpath in `tools/build_local.py`); the built mod jar contains no `me/chrr` class. `compat/ScribblePages` bridges Scribble's styled pages: the editor sees the plain text, and a picture edit replaces only the changed span inside the `StyledText` (`subText` + `insert`), so every other styled run, hex colours included, stays exactly as the player made it. `textAreas` is indexed by visible slot, not page.
 - **The page tag format is a wire format.** `[url,x,y,width%,height%,rotation]` is stored in book text that other players and older versions read (`ImageSerializer`, regex in `util/ImageTags.PATTERN`). Do not change it. Since 1.3.1.0 the link part is a code from `util/LinkCodes` (`imgur:<id>`, `clovi:<id>`, `clovi:post/<number>`, `u:<base64url>`), so book text never contains a web address that server link filters refuse; `CodedLinkResolver` downloads the real address, and plain `http(s)` links still resolve. Since 1.4.0.0 a picture can also be hidden (`util/HiddenImages`, the "Hide link" switch, off by default): a visible caption followed by a binary code of U+200C (zero width in the vanilla font) and spaces, which a vanilla server keeps; `HiddenImagesTest` pins both facts against the game's own font file and `StringUtil.isAllowedChatCharacter`. Only Imgur and clovi ids fit. `ImageTags.find` lists tags and hidden pictures in one page order, and that order is the picture index for `parseSafeModeImages` and `replace`. Codes are part of the wire format too: never rename `imgur:`, `clovi:` or `u:`. A downloaded page instead of a picture is followed once to its `og:image` (`resolvers/PagePreview`), under the same size limit; that is how `clovi:post/` works. Tags stay in the text; only their display changes: the reader strips them (`BookScreenMixin`, `BookViewScreen.visitText`), the editor fades them (`MultiLineEditBoxMixin`: three `GuiGraphicsExtractor.text` calls by ordinal, line bounds read from `StringView.beginIndex/endIndex` because `StringView` is package-private). Do not hide them fully in the editor: invisible characters get half-deleted with Backspace.
 - **Controls stay clear of other mods.** `util/ControlPanelLayout` puts the image controls in the first free spot beside the book, avoiding every widget already on the screen and the bottom band from `height - 54`, where Stendhal puts its formatting toolbar and symbol buttons. The 1.3.0.2 bottom rows covered that toolbar; they remain only as the fallback for windows too narrow for a side panel.
 - **One target:** Minecraft 26.3, Fabric Loader 0.20.1, Java 25. Minecraft 26.x runs with Mojang names, so there are no mappings. The Stonecutter, NeoForge and 26.2 builds were dropped and stay in git history.
@@ -22,15 +25,19 @@ Read the global instructions first: `C:\Users\Yaroslav\.claude\CLAUDE.md` (commi
 VERSION                     single version source (odometer, one digit per part)
 build.gradle, smoke.gradle  Fabric Loom build; smoke.gradle adds the windowless Mixin check
 src/main/java/.../imaginebook/
-  mixin/                    BookScreenMixin (viewer), NewBookEditScreenMixin (editor), ScreenInitMixin, accessors
-  compat/                   BookEditScreenHooks: the editor hook Stendhal cannot cancel
-  resolvers/                AsyncImageDownloader, RetryPolicy, Url/Texture resolvers
-  image/, util/             image model and rendering, BookPaste, ImageRenderPipeline
+  editor/                   BookImageEditor: the pure, screen-agnostic editor model (unit-tested)
+  mixin/                    BookScreenMixin (viewer), NewBookEditScreenMixin (editor), ScreenInitMixin, MultiLineEditBoxMixin, accessors
+  mixin/scribble/           @Pseudo adapters for the Scribble mod's book screens (optional)
+  compat/                   BookEditScreenHooks (Stendhal hook), ScribblePages (Scribble page bridge)
+  resolvers/                DownloadManager (pure state machine + limiter), AsyncImageDownloader (adapter), GifAnimation, CodedLinkResolver, PagePreview, RetryPolicy, Url/Texture resolvers
+  image/                    ImageData, Image, AnimatedImage (GIF), BookDrawable
+  util/                     ImageTags, LinkCodes, HiddenImages, ControlPanelLayout, ImageFit, BookPaste, ImageRenderPipeline
+  ui/                       ControlButton: the shared styled control widget
 src/main/resources/         fabric.mod.json, imaginebook.mixins.json, assets (icon, lang en/ru/uk, textures)
 src/smoke/                  development-only mod that loads the patched classes and exits
 src/test/java/              JUnit 5 tests
-tools/build_local.py        Gradle-free build and tests
-tools/mixin_smoke.py        Gradle-free Mixin check with Stendhal
+tools/build_local.py        Gradle-free build and tests (Scribble jar from tools/.cache on the compile path)
+tools/mixin_smoke.py        Gradle-free Mixin check (Stendhal; --scribble for Scribble)
 tools/ingame_test/          optional: drives a real client window through the book editor
 docs/obsidianVault/         project vault (studio conventions)
 ```
@@ -49,6 +56,7 @@ The owner's internet is metered: the first Gradle + Loom build downloads about 5
 ```bash
 python tools/build_local.py --test
 python tools/mixin_smoke.py
+python tools/mixin_smoke.py --scribble
 ```
 
 `tools/ingame_test/run.py` opens a game window; on the owner's Radeon 780M the driver sometimes crashes natively while loading, so the owner tests in game himself. Do not run it unless asked.

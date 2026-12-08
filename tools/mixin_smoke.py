@@ -3,10 +3,13 @@
 The local twin of CI's `gradlew runMixinSmoke`. The development-only smoke mod (src/smoke) loads the
 patched Minecraft classes in Fabric's preLaunch, before the window exists, and exits with 0 when every
 Mixin applied (imaginebook.mixins.json sets defaultRequire 1, so a missed injection is an error).
-Stendhal is loaded next to it because it patches BookEditScreen too.
+Stendhal is loaded next to it because it patches BookEditScreen too. With --scribble the run loads
+Scribble instead (both mods replace the book screens), and passes only when the two optional Scribble
+mixins (mixin/scribble) applied; without Scribble they are skipped.
 
 Usage (from the repository root, after `python tools/build_local.py`):
     python tools/mixin_smoke.py [--mods-from <mods folder with fabric-api and stendhal>] [--no-stendhal]
+    python tools/mixin_smoke.py --scribble
 """
 import argparse
 import os
@@ -39,6 +42,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--mods-from", type=Path, default=DEFAULT_MODS)
     ap.add_argument("--no-stendhal", action="store_true")
+    ap.add_argument("--scribble", action="store_true")
     args = ap.parse_args()
     multimc = Path(os.environ.get("MULTIMC_ROOT", "D:/UslessTrash/MultiMC"))
     java = B.java_exe()
@@ -51,7 +55,9 @@ def main():
     mods = GAME / "mods"
     mods.mkdir(parents=True)
     shutil.copy(jars[-1], mods)
-    for prefix in ["fabric-api-"] + ([] if args.no_stendhal else ["stendhal-"]):
+    if args.scribble:
+        shutil.copy(B.cached(B.SCRIBBLE), mods)
+    for prefix in ["fabric-api-"] + ([] if args.no_stendhal or args.scribble else ["stendhal-"]):
         found = sorted(args.mods_from.glob(prefix + "*.jar"))
         if not found:
             sys.exit(f"{prefix}*.jar not found in {args.mods_from}")
@@ -68,6 +74,9 @@ def main():
         if "IMAGINEBOOK_" in line or "Mixin apply" in line or "InvalidInjection" in line or "Caused by" in line:
             print(line[:300])
     passed = proc.returncode == 0 and "IMAGINEBOOK_SMOKE_PASSED" in output
+    if args.scribble:
+        passed = passed and all(f"IMAGINEBOOK_MIXIN_OK me.chrr.scribble.screen.{screen}" in output
+                                for screen in ("ScribbleBookEditScreen", "ScribbleBookViewScreen"))
     print(("PASSED" if passed else "FAILED") + f", exit code {proc.returncode}; full log {GAME / 'smoke.log'}")
     sys.exit(0 if passed else 1)
 

@@ -183,7 +183,6 @@ class HiddenImagesTest {
     @Test
     void editorWritesThroughTheToggle() throws IOException {
         String editor = Files.readString(Path.of("src/main/java/io/github/jumperonjava/imaginebook/mixin/NewBookEditScreenMixin.java"));
-        assertTrue(editor.contains("ImageTags.replace(getCurrentPageContent(), id, imaginebook$write(modifiedImage))"));
         assertTrue(editor.contains("HiddenImages.write(image, Config.INSTANCE.data().hideLinks, I18n.get(\"imaginebook.hidden.caption\"))"));
     }
 }

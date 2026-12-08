@@ -2,9 +2,26 @@
 
 ImagineBook Continued is a fork of [ImagineBook](https://github.com/JumperOnJava/ImagineBook) by JavaJumper and Riflusso, built on the Minecraft 26.x port by [Bratik17078](https://github.com/Bratik17078/ImagineBook). Newest version first; every heading is the content of `VERSION` at release.
 
+## 1.5.0.0
+
+- Works with the Scribble book-formatting mod, optional: pictures now show and can be placed inside Scribble's book editor and reader, as they do in the vanilla book. Scribble is not required, and without it nothing changes.
+- Animated GIFs now play in books. Every frame is decoded and the picture animates; a very large or very long GIF is refused like any oversize picture.
+- Download limiter and reliability:
+  - A cap on how many pictures download at once and how many stay loaded (the least recently used are dropped), with the limits in the config file.
+  - Large photos are shrunk before caching, so one huge image no longer eats memory.
+  - A picture is no longer downloaded twice; a broken or oversize link is not retried forever; and two links that differ only in their address no longer show the wrong picture.
+- Editor fixes:
+  - Text in square brackets, like `[1]` or `[120,64,-300]`, is no longer mistaken for a picture and no longer eaten.
+  - Adding or moving a picture on a full page no longer cuts the page and leaves a broken tag; it is refused with a message instead.
+  - Turning the page no longer keeps the previous page's selection, so Remove deletes the picture you meant.
+  - Rotation by scroll steps by 15 and 90 degrees, as intended.
+  - Typing a link no longer starts a download on every keystroke; the link is used once you finish entering it.
+- The controls beside the book have a styled look, and every control has a tooltip, so scroll-to-nudge is no longer hidden.
+- Internal: the editor is now a tested, screen-agnostic model shared by the vanilla and Scribble editors; the mod ships 177 automated tests.
+
 ## 1.4.0.0
 
-- Hidden links, off by default: a "Hide link" switch under the book. When it is on, Imgur and clovi pictures are written as a short caption ("Picture") followed by an invisible code made of spaces and zero-width characters, so the page text holds no link, no domain and no tag. Players without the mod see only the caption. Pictures from other sites keep the visible link codes.
+- Hidden links, off by default: a "Hide link" switch in the controls beside the book. When it is on, Imgur and clovi pictures are written as a short caption ("Picture") followed by an invisible code made of spaces and zero-width characters, so the page text holds no link, no domain and no tag. Players without the mod see only the caption. Pictures from other sites keep the visible link codes.
 - Use hidden links only where the server allows pictures in books.
 - Hidden pictures need ImagineBook Continued 1.4.0.0 or newer to show. Typing inside the invisible code, right after the caption, breaks that picture; the caption stays as plain text.
 

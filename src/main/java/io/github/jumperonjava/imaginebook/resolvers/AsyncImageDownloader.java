@@ -1,28 +1,31 @@
 package io.github.jumperonjava.imaginebook.resolvers;
 
+import io.github.jumperonjava.imaginebook.Config;
 import io.github.jumperonjava.imaginebook.Imaginebook;
+import io.github.jumperonjava.imaginebook.image.AnimatedImage;
 import io.github.jumperonjava.imaginebook.image.BookDrawable;
 import io.github.jumperonjava.imaginebook.image.Image;
 import net.minecraft.client.Minecraft;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
-import org.apache.commons.io.IOUtils;
 
-import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
-import java.io.*;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.net.MalformedURLException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
 import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
- * yay i have rewritten it
+ * The Minecraft and HTTP side of picture downloads: opens connections, runs the worker threads and
+ * registers textures. Every decision is {@link DownloadManager}'s.
  */
 public class AsyncImageDownloader {
     public static BookDrawable ERROR_IMAGE = new Image(Identifier.fromNamespaceAndPath("imaginebook", "textures/not_loaded.png"), new Image.ImageSize(128, 128));
@@ -34,113 +37,80 @@ public class AsyncImageDownloader {
     //https://www.reddit.com/r/java/comments/qi8yu8/hint_to_myself_and_other_poor_souls_dont_use/
     public Map<String, BookDrawable> downloadedImages = new HashMap<>();
 
-    public List<URI> inProgressImages = Collections.synchronizedList(new LinkedList<>());
-    public List<URI> inProgressRetryImages = Collections.synchronizedList(new LinkedList<>());
-    public List<URI> unregisteredImages = Collections.synchronizedList(new LinkedList<>());
-    public List<URI> errorImages = Collections.synchronizedList(new LinkedList<>());
-    public List<URI> overLimitImages = Collections.synchronizedList(new LinkedList<>());
-
     // A hanging host used to block every later image forever: openStream() has no timeout.
     static final int CONNECT_TIMEOUT_MS = 10_000;
     static final int READ_TIMEOUT_MS = 15_000;
     static final String USER_AGENT = "ImagineBook-Continued (Minecraft client mod)";
-    private final Map<URI, Integer> failures = new java.util.concurrent.ConcurrentHashMap<>();
-    private final Map<URI, Long> lastFailure = new java.util.concurrent.ConcurrentHashMap<>();
 
-    public AsyncImageDownloader() {
-        Thread worker = new Thread(this::downloadThread, "ImagineBook image downloader");
-        worker.setDaemon(true);
-        worker.start();
+    private DownloadManager manager;
+
+    /** Built on the first request, not with the class: the settings file is read here. */
+    private DownloadManager manager() {
+        if (manager == null) {
+            var config = Config.INSTANCE.data();
+            var limits = new DownloadManager.Limits(Math.max(1, config.maxConcurrentDownloads), Math.max(1, config.maxCachedImages),
+                    config.maxDownloadBytes, Math.max(1, config.maxImageDimension), Math.max(1, config.maxGifFrames));
+            var created = new DownloadManager(Imaginebook.getCachePath(), AsyncImageDownloader::open, System::currentTimeMillis,
+                    RetryPolicy.DEFAULT, limits, this::unload);
+            for (int i = 0; i < limits.maxConcurrentDownloads(); i++) {
+                Thread worker = new Thread(() -> downloadThread(created), "ImagineBook image downloader " + (i + 1));
+                worker.setDaemon(true);
+                worker.start();
+            }
+            manager = created;
+        }
+        return manager;
     }
 
-    public Path URIPath(URI URI) {
-        return Imaginebook.getCachePath().resolve("%s/%d.cache".formatted(URI.getHost().toLowerCase(), URI.getPath().hashCode()));
+    private static Identifier identifier(URI uri) {
+        return Identifier.fromNamespaceAndPath(Imaginebook.MOD_ID, "cache/" + DownloadManager.key(uri));
     }
 
-    public Identifier URIIdentifier(URI URI) {
-        return Identifier.fromNamespaceAndPath(Imaginebook.MOD_ID, "%s/%d.cache".formatted(URI.getHost().toLowerCase(), URI.getPath().hashCode()));
-    }
-
-    public void downloadThread() {
+    private static void downloadThread(DownloadManager manager) {
         while (true) {
-            URI downloadURI = null;
-            if (!inProgressImages.isEmpty())
-                downloadURI = inProgressImages.remove(0);
-
-            if (!inProgressRetryImages.isEmpty())
-                downloadURI = inProgressRetryImages.remove(0);
-
-            if (downloadURI == null) {
-                try {
-                    Thread.sleep(50);
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                    return;
-                }
-                continue;
-            }
-            var URIFile = URIPath(downloadURI);
             try {
-                Files.createDirectories(URIFile.getParent());
-            } catch (IOException e) {
-                Imaginebook.LOGGER.error("Failed to create folder for file: " + URIFile);
-                continue;
-            }
-            try (InputStream URIIn = open(downloadURI);
-                 OutputStream fileOut = Files.newOutputStream(URIFile, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING)) {
-
-                Imaginebook.createImagineBookFolder();
-
-                byte[] bytes = readLimited(URIIn, downloadURI);
-                // A page instead of a picture (a clovi.ru post, an Imgur page): follow its preview picture,
-                // once, under the same limits. The result is cached under the page's address.
-                if (!PagePreview.looksLikeImage(bytes)) {
-                    var page = PagePreview.find(new String(bytes, java.nio.charset.StandardCharsets.UTF_8), downloadURI);
-                    if (page.isPresent()) {
-                        try (InputStream preview = open(page.get())) {
-                            bytes = readLimited(preview, downloadURI);
-                        }
-                    }
+                URI uri = manager.take();
+                if (uri == null) {
+                    Thread.sleep(50);
+                    continue;
                 }
-                var convertWriter = new ByteArrayInputStream(bytes);
-
-                var converted = convertToPng(convertWriter);
-
-                IOUtils.copy(converted, fileOut);
-
-                unregisteredImages.add(downloadURI);
-            } catch (Exception e) {
-                failures.merge(downloadURI, 1, Integer::sum);
-                lastFailure.put(downloadURI, System.currentTimeMillis());
-                Imaginebook.LOGGER.warn("Image download failed ({}): {}", downloadURI, e.toString());
-                errorImages.add(downloadURI);
-                try {
-                    Files.deleteIfExists(URIFile);
-                } catch (IOException deleteException) {
-                    Imaginebook.LOGGER.error("Failed to clean up incomplete file: " + URIFile);
-                    deleteException.printStackTrace();
-                }
+                manager.download(uri);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return;
+            } catch (Throwable e) {
+                Imaginebook.LOGGER.error("Image downloader failed: {}", e.toString());
             }
         }
     }
 
-    /** Largest download accepted, picture or page. */
-    private static final long MAX_SIZE = 8 * 1024 * 1024;
-
-    private byte[] readLimited(InputStream in, URI downloadURI) throws IOException {
-        var out = new ByteArrayOutputStream();
-        byte[] buffer = new byte[8192];
-        long total = 0;
-        int read;
-        while ((read = in.read(buffer)) != -1) {
-            total += read;
-            if (total > MAX_SIZE) {
-                overLimitImages.add(downloadURI);
-                throw new IOException("File size exceeds the " + MAX_SIZE / 1024 / 1024 + " MB limit.");
-            }
-            out.write(buffer, 0, read);
+    private void unload(URI uri) {
+        BookDrawable image = downloadedImages.remove(uri.toString());
+        if (image instanceof AnimatedImage animated) {
+            animated.getIdentifiers().forEach(Minecraft.getInstance().getTextureManager()::release);
+        } else if (image != null) {
+            Minecraft.getInstance().getTextureManager().release(identifier(uri));
         }
-        return out.toByteArray();
+    }
+
+    private static BookDrawable load(byte[] file, URI uri) throws IOException {
+        if (!GifAnimation.isPacked(file)) return register(new ByteArrayInputStream(file), identifier(uri));
+        List<GifAnimation.Frame> frames = GifAnimation.unpack(file);
+        var identifiers = new ArrayList<Identifier>();
+        int[] delays = new int[frames.size()];
+        try {
+            Image.ImageSize size = null;
+            for (int i = 0; i < frames.size(); i++) {
+                Identifier frame = identifier(uri).withSuffix("/frame_" + i);
+                size = register(new ByteArrayInputStream(frames.get(i).png()), frame).getSize();
+                identifiers.add(frame);
+                delays[i] = frames.get(i).delayMillis();
+            }
+            return new AnimatedImage(identifiers, delays, size);
+        } catch (RuntimeException e) {
+            identifiers.forEach(Minecraft.getInstance().getTextureManager()::release);
+            throw e;
+        }
     }
 
     public BookDrawable requestTexture(String URIStr) {
@@ -154,59 +124,37 @@ public class AsyncImageDownloader {
             return URI_INVALID_ERROR;
         }
 
-        if (downloadedImages.containsKey(URI.toString())) {
-            return downloadedImages.get(URI.toString());
-        }
-
-        if (inProgressImages.contains(URI)) {
-            return DOWNLOADING_IMAGE;
-        }
-
-        if (inProgressRetryImages.contains(URI)) {
-            return ERROR_IMAGE;
-        }
-
-        if (errorImages.contains(URI)) {
-            if (RetryPolicy.DEFAULT.mayRetry(failures.getOrDefault(URI, 0), lastFailure.getOrDefault(URI, 0L), System.currentTimeMillis())) {
-                inProgressRetryImages.add(URI);
-                errorImages.remove(URI);
-            }
-            return ERROR_IMAGE;
-        }
-
-        if (overLimitImages.contains(URI)) {
-            return SIZE_ERROR;
-        }
-
-        if (Files.exists(URIPath(URI))) {
-            unregisteredImages.add(URI);
-        }
-
-        if (unregisteredImages.contains(URI)) {
-            BookDrawable image = null;
-            try {
-                image = register(new FileInputStream(URIPath(URI).toFile()), URIIdentifier(URI));
-                downloadedImages.put(URI.toString(), image);
-                unregisteredImages.remove(URI);
-            } catch (FileNotFoundException e) {
-                errorImages.add(URI);
+        var manager = manager();
+        switch (manager.request(URI)) {
+            case READY:
+                BookDrawable image = downloadedImages.get(URI.toString());
+                if (image == null) {
+                    try {
+                        image = load(Files.readAllBytes(manager.file(URI)), URI);
+                    } catch (IOException | RuntimeException e) {
+                        Imaginebook.LOGGER.warn("Cached image could not be loaded ({}): {}", URI, e.toString());
+                        manager.discard(URI);
+                        return ERROR_IMAGE;
+                    }
+                    downloadedImages.put(URI.toString(), image);
+                }
+                return image;
+            case OVERSIZE:
+                return SIZE_ERROR;
+            case FAILED:
                 return ERROR_IMAGE;
-            }
-
-            return image;
+            default:
+                return manager.failures(URI) > 0 ? ERROR_IMAGE : DOWNLOADING_IMAGE;
         }
-
-        inProgressImages.add(URI);
-
-        return ERROR_IMAGE;
     }
 
-    static InputStream open(URI uri) throws IOException {
+    static DownloadManager.Response open(URI uri) throws IOException {
         var connection = uri.toURL().openConnection();
         connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
         connection.setReadTimeout(READ_TIMEOUT_MS);
         connection.setRequestProperty("User-Agent", USER_AGENT);
-        return connection.getInputStream();
+        InputStream body = connection.getInputStream();
+        return new DownloadManager.Response(connection.getContentLengthLong(), body);
     }
 
     public static BookDrawable register(InputStream texture, Identifier identifier) {
@@ -226,22 +174,6 @@ public class AsyncImageDownloader {
         } catch (Exception e) {
             throw new RuntimeException(String.format("problem registring texture"));
         }
-    }
-
-    public static InputStream convertToPng(InputStream inputStream) throws IOException {
-        BufferedImage inputImage = ImageIO.read(inputStream);
-        if (inputImage == null) {
-            throw new IOException("The input stream does not contain a valid image.");
-        }
-
-        ByteArrayOutputStream pngOutputStream = new ByteArrayOutputStream();
-
-        boolean success = ImageIO.write(inputImage, "png", pngOutputStream);
-        if (!success) {
-            throw new IOException("Failed to write the image in PNG format.");
-        }
-
-        return new ByteArrayInputStream(pngOutputStream.toByteArray());
     }
 
 }

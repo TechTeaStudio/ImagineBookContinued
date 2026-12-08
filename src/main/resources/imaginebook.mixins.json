@@ -6,12 +6,13 @@
   "client": [
     "BookScreenMixin",
     "NewBookEditScreenMixin",
-    "MinecraftClientMixin",
     "MultiLineEditBoxAccessor",
     "MultiLineEditBoxMixin",
     "MultilineTextFieldAccessor",
     "RenderPipelineAccessor",
-    "ScreenInitMixin"
+    "ScreenInitMixin",
+    "scribble.ScribbleBookEditScreenMixin",
+    "scribble.ScribbleBookViewScreenMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -16,12 +16,18 @@ import java.util.regex.Pattern;
  * the reader hides it, the editor fades it.
  */
 public final class ImageTags {
+    // Must match the keys of the resolver map in Imaginebook.java: a link is "<source>:<rest>".
+    public static final List<String> SOURCES = List.of("http", "https", "res", "imgur", "clovi", "u");
     /**
      * A tag: a link, then two to five numbers. Shared with ImageSerializer. The link may not contain
      * commas, brackets or whitespace: up to 1.3.1.0 (and in the original mod) it could, so "[1] and
      * [https://...,1,2]" was read as one tag whose link began at "1]", and a tag could run across lines.
+     * The link starts with a known source: without that "[1,2,3]" in a player's text was a picture.
+     * It may also be empty: "[,36,30,100,100,0]" is the picture the Add button writes before the player
+     * has entered a link.
      */
-    public static final Pattern PATTERN = Pattern.compile("\\[[^,\\[\\]\\s]*?(,[+-]?\\d+(\\.\\d+)?){2,5}\\]");
+    public static final Pattern PATTERN = Pattern.compile(
+            "\\[(?:(?:" + String.join("|", SOURCES) + "):[^,\\[\\]\\s]*?)?(,[+-]?\\d+(\\.\\d+)?){2,5}\\]");
     /** Alpha of tag text in the editor: about 15 %, faint over a picture but still findable with the cursor. */
     private static final int FADED_ALPHA = 0x26;
     private static final char SECTION = '§';

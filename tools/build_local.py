@@ -32,6 +32,8 @@ MC = "26.3"
 LOADER = "0.20.1"
 WEBP = "webp-imageio-0.1.6.jar"
 MIXINEXTRAS = "0.5.5"  # the version nested in Fabric Loader 0.20.1; build.gradle names the same one
+# Compiled against, never packaged: the mixins in mixin/scribble apply only when the player has Scribble.
+SCRIBBLE = "scribble-2.1.0+mc26.3.jar"
 
 # name -> (url, sha1). Checksums pin exactly what was reviewed; a mismatch aborts the build.
 DOWNLOADS = {
@@ -42,6 +44,8 @@ DOWNLOADS = {
         "junit-platform-console-standalone-1.11.4.jar", None),
     "webp-imageio-0.1.6-raw.jar": ("https://repo1.maven.org/maven2/org/sejda/imageio/webp-imageio/0.1.6/webp-imageio-0.1.6.jar",
                                    None),
+    SCRIBBLE: ("https://api.modrinth.com/maven/maven/modrinth/scribble/2.1.0+mc26.3/" + SCRIBBLE,
+               "cac789e572d205e933f597a03e9e03b5a089d1f6"),
 }
 DEFAULT_JAVA = Path.home() / "AppData/Roaming/ModrinthApp/meta/java_versions/zulu25.36.205-ca-jre25.0.4.1-win_x64/bin/java.exe"
 
@@ -104,6 +108,7 @@ def classpath(multimc):
     if missing:
         sys.exit("missing from MultiMC: " + ", ".join(map(str, missing)))
     jars.append(mixinextras(loader))
+    jars.append(cached(SCRIBBLE))
     return jars
 
 

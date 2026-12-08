@@ -31,6 +31,45 @@ class ImageTagsTest {
     }
 
     @Test
+    void bracketedNumbersAreNotTags() {
+        for (String text : List.of("[1,2,3]", "[120,64,-300]", "[note]", "[1]", "[,]", "[,1]", "[,a,1,2]", "[a,1,2]", "[ftp:x.png,1,2]",
+                "[imgur,1,2]", "[xhttps://x.png,1,2]")) {
+            assertTrue(ImageTags.find(text).isEmpty(), text);
+            assertEquals(text, ImageTags.strip(text));
+            assertEquals(text, ImageTags.replace(text, 0, "X"));
+        }
+    }
+
+    @Test
+    void aPictureWithoutALinkYetIsATag() {
+        String page = "[1,2,3] [,36,30,100,100,0] [note]";
+        var spans = ImageTags.find(page);
+        assertEquals(1, spans.size());
+        assertEquals("[,36,30,100,100,0]", page.substring(spans.get(0).start(), spans.get(0).end()));
+        assertEquals("[1,2,3] X [note]", ImageTags.replace(page, 0, "X"));
+    }
+
+    @Test
+    void everyKnownSourceIsATag() {
+        for (String tag : List.of("[http://x.org/a.png,1,2]", "[https://x.org/a.png,1,2,50]", "[res:minecraft:textures/item/apple.png,1,2,50,50]",
+                "[imgur:MK3eW3A,1,2,50,50,90]", "[clovi:post/12,1,2]", "[u:aHR0cHM6Ly94Lm9yZy9hLnBuZw,-1,+2]")) {
+            String page = "[1,2,3] " + tag + " [note]";
+            var spans = ImageTags.find(page);
+            assertEquals(1, spans.size(), tag);
+            assertEquals(tag, page.substring(spans.get(0).start(), spans.get(0).end()));
+            assertEquals("[1,2,3] X [note]", ImageTags.replace(page, 0, "X"));
+        }
+    }
+
+    @Test
+    void everySourceHasAResolver() {
+        assertEquals(List.of("http", "https", "res", "imgur", "clovi", "u"), ImageTags.SOURCES);
+        for (String source : ImageTags.SOURCES) {
+            assertTrue(io.github.jumperonjava.imaginebook.Imaginebook.resolverExists(source), source);
+        }
+    }
+
+    @Test
     void stripRemovesOnlyTags() {
         assertEquals("Hi  there", ImageTags.strip("Hi " + TAG + " there"));
         assertEquals("no tags", ImageTags.strip("no tags"));
@@ -115,8 +154,8 @@ class ImageTagsTest {
 
     @Test
     void replaceFindsTheSecondTag() {
-        String page = "[a,1,2] text [b,3,4]";
-        assertEquals("[a,1,2] text [c,5,6]", ImageTags.replace(page, 1, "[c,5,6]"));
+        String page = "[imgur:AAAAAAA,1,2] text [imgur:BBBBBBB,3,4]";
+        assertEquals("[imgur:AAAAAAA,1,2] text [imgur:CCCCCCC,5,6]", ImageTags.replace(page, 1, "[imgur:CCCCCCC,5,6]"));
     }
 
     @Test

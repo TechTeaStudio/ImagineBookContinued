@@ -9,9 +9,10 @@ related:
   - "[[Vault Map]]"
   - "[[Module Layout]]"
   - "[[Stendhal Compatibility]]"
-  - "[[Follow a page's preview picture once]]"
+  - "[[Support Scribble as a soft Pseudo dependency]]"
+  - "[[The book editor is a screen agnostic model]]"
 created: 2026-11-17
-updated: 2026-11-18
+updated: 2026-12-08
 ---
 
 # 01 Architecture
@@ -23,22 +24,27 @@ How the mod is put together, and why its editor hooks sit where they do.
 
 ## Key documents
 
-- [[Module Layout]]: every package and class under `io.github.jumperonjava.imaginebook`, the tag pattern, wire format and link codes (clovi included), the downloader's page-preview step, new-picture fitting, the resolver map, the eight Mixins and their targets, MixinExtras
-- [[Stendhal Compatibility]]: the `removeButton` crash, the `Screen.init` hook, null tolerance, the control panel that keeps clear of Stendhal's toolbar, and the checks that pin them
+- [[Module Layout]]: every package and class under `io.github.jumperonjava.imaginebook`, the tag pattern, wire format and link codes (clovi included), hidden pictures and their bit layout, the shared picture order of `ImageTags.find`, the hide switch, the pure download state machine and limiter, animated GIFs, the screen-agnostic editor model, new-picture fitting, the resolver map, the nine Mixins and their targets, the styled control button, MixinExtras
+- [[Stendhal Compatibility]]: the `removeButton` crash, the `Screen.init` hook, null tolerance, the control panel that keeps clear of Stendhal's toolbar, how Scribble differs, and the checks that pin them
 
 ## Active decisions
 
 - [[Hook Screen.init instead of BookEditScreen.init]]
 - [[Fade tags in the editor, hide them in the reader]]
 - [[Store link codes, not pictures, in book text]]
+- [[Hide pictures as a caption with an invisible code]]
 - [[Follow a page's preview picture once]]
+- [[The downloader is a pure state machine with a limiter]]
+- [[The IBGIF1 animated GIF cache format]]
+- [[Support Scribble as a soft Pseudo dependency]]
+- [[The book editor is a screen agnostic model]]
 - [[Single Fabric 26.3 target]]
 
 ## Status
 
-- Two notes, both active, matching version 1.3.2.1, whose mod code is the same as 1.3.2.0.
-- Checked in game: the owner checked 1.3.2.0 on 2026-11-18 and reported that it works. That covers the clovi codes and page previews, the link codes, narrowed tag pattern and fitted new pictures of 1.3.1.0 and 1.3.1.1, and the faded tags and side panel of 1.3.0.3 (see [[v1.3.2.0 clovi.ru and page links]]). Whether Stendhal was installed during that check is not recorded.
-- Open question: CI's Mixin smoke runs without Stendhal; only the local `tools/mixin_smoke.py` loads it (see [[Stendhal Compatibility]]).
+- Two notes, both active, matching version 1.5.0.0, a large quality rework that adds the pure download state machine and limiter, animated GIFs, Scribble support and the screen-agnostic editor model (see [[v1.5.0.0 Quality rework, Scribble, animated GIFs]]). 177 JUnit tests and the Mixin smoke with Stendhal and with `--scribble` pass; the owner's in-game checks are open.
+- Checked in game: the owner checked 1.3.2.0 on 2026-11-18 and reported that it works. That covers the clovi codes and page previews, the link codes, narrowed tag pattern and fitted new pictures of 1.3.1.0 and 1.3.1.1, and the faded tags and side panel of 1.3.0.3 (see [[v1.3.2.0 clovi.ru and page links]]). The hidden pictures of 1.4.0.0 and everything in 1.5.0.0 are not checked in game yet.
+- Open question: CI's Mixin smoke runs without Stendhal or Scribble; only the local `tools/mixin_smoke.py` loads Stendhal, and `--scribble` loads Scribble (see [[Stendhal Compatibility]]).
 
 ## All notes
 
