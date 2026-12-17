@@ -10,7 +10,8 @@ import java.util.Locale;
  * The client command that puts a picture on a page of the book and quill in hand, so pages can be
  * filled from chat (and from mods that paste chat lines, like Tupenter) instead of the editor:
  *
- * <pre>/imaginebook page &lt;page&gt; &lt;link&gt; [x y width% height% [rotation]]</pre>
+ * <pre>/imaginebook page &lt;page&gt; &lt;link&gt; [x y width% height% [rotation]]
+ * /imaginebook pages &lt;x&gt; &lt;y&gt; &lt;width%&gt; &lt;height%&gt; &lt;link&gt; [link ...]</pre>
  *
  * {@code /ibook} is the short form. The page's text becomes the picture, written exactly as the editor
  * writes it (link code, compatible mode). Without a placement the picture fills the text area, as a
@@ -21,7 +22,8 @@ public final class PageCommand {
     public static final int MAX_PAGES = 100;
     public static final int MAX_PAGE_LENGTH = 1024;
     private static final List<String> NAMES = List.of("imaginebook", "ibook");
-    public static final String USAGE = "/imaginebook page <page> <link> [x y width% height% [rotation]]";
+    public static final String USAGE = "/imaginebook page <page> <link> [x y width% height% [rotation]]"
+            + " | /imaginebook pages <x> <y> <width%> <height%> <link> [link ...]";
 
     public record Request(int page, ImageData image) {}
 
@@ -51,6 +53,36 @@ public final class PageCommand {
         }
         if (rest == 5) image.rotation = number(a[8]);
         return new Request(page, image);
+    }
+
+    /**
+     * Every picture the command asks for: one for {@code page}, or one per link for
+     * {@code pages <x> <y> <width%> <height%> <link> [link ...]}, which fills pages 1, 2, 3... in order.
+     * All of them go into the book as one edit: a server may drop a second edit that comes soon after
+     * the first, so several {@code page} commands in a row can lose a page.
+     */
+    public static List<Request> parseAll(String command) {
+        String[] a = command.strip().split("\\s+");
+        if (a.length < 2 || !a[1].equalsIgnoreCase("pages")) return List.of(parse(command));
+        if (a.length < 7) throw new IllegalArgumentException("usage");
+        int count = a.length - 6;
+        if (count > MAX_PAGES) throw new IllegalArgumentException("page");
+        float x = number(a[2]), y = number(a[3]), w = number(a[4]) / 100f, h = number(a[5]) / 100f;
+        List<Request> out = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            ImageData image = new ImageData(LinkCodes.encode(LinkCodes.directImgurLink(a[6 + i])), (short) 0, (short) 0, w, h);
+            image.x = x;
+            image.y = y;
+            out.add(new Request(i + 1, image));
+        }
+        return out;
+    }
+
+    /** The book's pages after every request, each written by {@code write}; the rest stay as they were. */
+    public static List<String> setPages(List<String> pages, List<Request> requests, java.util.function.Function<Request, String> write) {
+        List<String> out = pages;
+        for (Request r : requests) out = setPage(out, r.page(), write.apply(r));
+        return out;
     }
 
     /** The book's pages with page {@code page} (from 1) set to {@code text}; missing pages come in empty. */

@@ -63,6 +63,38 @@ class PageCommandTest {
     }
 
     @Test
+    void pagesPutsOnePictureOnEachPageFromTheFirstInOneGo() {
+        List<PageCommand.Request> all = PageCommand.parseAll(
+                "ibook pages 19 1 148 148 https://i.imgur.com/j5QQUvx.png https://i.imgur.com/1W4vwax.png https://i.imgur.com/gUt2zjs.png");
+        assertEquals(3, all.size());
+        assertEquals(List.of(1, 2, 3), all.stream().map(PageCommand.Request::page).toList());
+        assertEquals("[imgur:1W4vwax,19,1,148,148,0]", tag(all.get(1)));
+    }
+
+    @Test
+    void pageIsAlsoAListOfOne() {
+        List<PageCommand.Request> all = PageCommand.parseAll("imaginebook page 3 https://imgur.com/gUt2zjs 19 1 148 148");
+        assertEquals(1, all.size());
+        assertEquals(3, all.get(0).page());
+    }
+
+    @Test
+    void pagesRefusesWhatItCannotPlace() {
+        assertThrows(IllegalArgumentException.class, () -> PageCommand.parseAll("ibook pages 19 1 148 148"));
+        assertThrows(IllegalArgumentException.class, () -> PageCommand.parseAll("ibook pages 19 1 148 https://i.imgur.com/j5QQUvx.png"));
+        String many = "ibook pages 0 0 100 100" + " https://i.imgur.com/j5QQUvx.png".repeat(101);
+        assertThrows(IllegalArgumentException.class, () -> PageCommand.parseAll(many));
+    }
+
+    @Test
+    void settingSeveralPagesIsOneNewBook() {
+        List<PageCommand.Request> all = PageCommand.parseAll(
+                "ibook pages 19 1 148 148 https://i.imgur.com/j5QQUvx.png https://i.imgur.com/1W4vwax.png");
+        assertEquals(List.of("A", "B", "old 3"),
+                PageCommand.setPages(List.of("x", "y", "old 3"), all, r -> r.page() == 1 ? "A" : "B"));
+    }
+
+    @Test
     void settingAPageKeepsTheOthersAndFillsTheGapWithEmptyPages() {
         assertEquals(List.of("", "", "C"), PageCommand.setPage(List.of(), 3, "C"));
         assertEquals(List.of("a", "B", "c"), PageCommand.setPage(List.of("a", "b", "c"), 2, "B"));
