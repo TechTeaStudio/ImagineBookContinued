@@ -15,7 +15,8 @@ public final class MixinSmoke implements PreLaunchEntrypoint {
                     "net.minecraft.client.gui.screens.inventory.BookEditScreen",
                     "net.minecraft.client.gui.components.MultiLineEditBox",
                     "net.minecraft.client.gui.components.MultilineTextField",
-                    "net.minecraft.client.renderer.RenderPipelines"}) {
+                    "net.minecraft.client.renderer.RenderPipelines",
+                    "net.minecraft.client.multiplayer.ClientPacketListener"}) {
                 Class.forName(name, false, loader);
                 System.out.println("IMAGINEBOOK_MIXIN_OK " + name);
             }

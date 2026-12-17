@@ -23,5 +23,9 @@
   "imaginebook.gui.width.tooltip": "Width, in percent of the picture's own width. Scroll over the button or the field to change it. Hold Ctrl, Shift or Alt to scroll faster.",
   "imaginebook.gui.height.tooltip": "Height, in percent of the picture's own height. Scroll over the button or the field to change it. Hold Ctrl, Shift or Alt to scroll faster.",
   "imaginebook.gui.rotation.tooltip": "Rotation, in degrees. Scroll over the button or the field to turn the picture. Hold Ctrl, Shift or Alt to scroll faster.",
-  "imaginebook.hidden.caption": "Picture"
+  "imaginebook.hidden.caption": "Picture",
+  "imaginebook.command.done": "ImagineBook: picture set on page %s.",
+  "imaginebook.command.no_book": "ImagineBook: hold a book and quill in your main hand.",
+  "imaginebook.command.bad_page": "ImagineBook: the page must be from 1 to 100. Usage: %s",
+  "imaginebook.command.usage": "ImagineBook usage: %s"
 }

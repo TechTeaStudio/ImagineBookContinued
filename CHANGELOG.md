@@ -2,6 +2,11 @@
 
 ImagineBook Surpassed (named ImagineBook Continued before 1.5.0.1) is a fork of [ImagineBook](https://github.com/JumperOnJava/ImagineBook) by JavaJumper and Riflusso, built on the Minecraft 26.x port by [Bratik17078](https://github.com/Bratik17078/ImagineBook). Newest version first; every heading is the content of `VERSION` at release.
 
+## 1.7.0.0
+
+- New chat command that puts a picture on a page without opening the book: hold a book and quill in your main hand and type `/imaginebook page <page> <link> [x y width% height% [rotation]]` (short form `/ibook`). The page becomes the picture, written exactly as the editor writes it, and missing pages before it are added empty. Without a placement the picture fills the text area.
+- The command stays on your client and never reaches the server; the book is saved with the same packet the editor sends. Mods that paste chat lines, such as Tupenter, can fill a whole book in one go: `/ibook page 1 <link> 19 1 148 148 && #wait 10t && /ibook page 3 <link> 19 1 148 148`.
+
 ## 1.6.0.0
 
 - New "Compatible" switch beside the book, off by default. When it is on, pictures are written with their ordinary web address instead of a link code, so the original ImagineBook and other forks show them too. A picture added with a code, or hidden, is converted as soon as you move, resize or rotate it. "Hide link" has no effect while the switch is on.

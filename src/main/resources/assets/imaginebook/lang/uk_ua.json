@@ -23,5 +23,9 @@
   "imaginebook.gui.width.tooltip": "Ширина, у відсотках від власної ширини картинки. Крутіть коліщатко миші над кнопкою або полем, щоб її змінити. Із затиснутим Ctrl, Shift або Alt прокручування швидше.",
   "imaginebook.gui.height.tooltip": "Висота, у відсотках від власної висоти картинки. Крутіть коліщатко миші над кнопкою або полем, щоб її змінити. Із затиснутим Ctrl, Shift або Alt прокручування швидше.",
   "imaginebook.gui.rotation.tooltip": "Поворот, у градусах. Крутіть коліщатко миші над кнопкою або полем, щоб повернути картинку. Із затиснутим Ctrl, Shift або Alt прокручування швидше.",
-  "imaginebook.hidden.caption": "Малюнок"
+  "imaginebook.hidden.caption": "Малюнок",
+  "imaginebook.command.done": "ImagineBook: картинку поставлено на сторінку %s.",
+  "imaginebook.command.no_book": "ImagineBook: візьміть книгу з пером в основну руку.",
+  "imaginebook.command.bad_page": "ImagineBook: сторінка має бути від 1 до 100. Формат: %s",
+  "imaginebook.command.usage": "ImagineBook, формат команди: %s"
 }

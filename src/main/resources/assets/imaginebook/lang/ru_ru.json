@@ -23,5 +23,9 @@
   "imaginebook.gui.width.tooltip": "Ширина, в процентах от собственной ширины картинки. Крутите колесо мыши над кнопкой или полем, чтобы её изменить. С зажатым Ctrl, Shift или Alt прокрутка быстрее.",
   "imaginebook.gui.height.tooltip": "Высота, в процентах от собственной высоты картинки. Крутите колесо мыши над кнопкой или полем, чтобы её изменить. С зажатым Ctrl, Shift или Alt прокрутка быстрее.",
   "imaginebook.gui.rotation.tooltip": "Поворот, в градусах. Крутите колесо мыши над кнопкой или полем, чтобы повернуть картинку. С зажатым Ctrl, Shift или Alt прокрутка быстрее.",
-  "imaginebook.hidden.caption": "Картинка"
+  "imaginebook.hidden.caption": "Картинка",
+  "imaginebook.command.done": "ImagineBook: картинка поставлена на страницу %s.",
+  "imaginebook.command.no_book": "ImagineBook: возьмите книгу с пером в основную руку.",
+  "imaginebook.command.bad_page": "ImagineBook: страница должна быть от 1 до 100. Формат: %s",
+  "imaginebook.command.usage": "ImagineBook, формат команды: %s"
 }
