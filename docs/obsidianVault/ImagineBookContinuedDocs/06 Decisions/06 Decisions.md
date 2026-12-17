@@ -11,8 +11,9 @@ related:
   - "[[The downloader is a pure state machine with a limiter]]"
   - "[[Support Scribble as a soft Pseudo dependency]]"
   - "[[The book editor is a screen agnostic model]]"
+  - "[[Plain web links as an opt-in, codes stay the default]]"
 created: 2026-11-17
-updated: 2026-12-08
+updated: 2026-12-17
 ---
 
 # 06 Decisions
@@ -33,13 +34,14 @@ One decision per note. A replaced decision stays: it gets `status: deprecated`, 
 - [[The IBGIF1 animated GIF cache format]]: an animated GIF is decoded to whole frames with disposal compositing, capped by frames and pixels, and packed into one cache file as an `IBGIF1` container; one texture per frame cycles by wall-clock time; decoding per render frame and a folder of PNGs were rejected
 - [[Support Scribble as a soft Pseudo dependency]]: pictures work in the Scribble mod's book screens through `@Pseudo @Mixin(remap = false)` mixins over the shared editor model, compile-only against Scribble so the jar bundles nothing and an absent Scribble is skipped; requiring or bundling Scribble was rejected
 - [[The book editor is a screen agnostic model]]: the editor is a pure model (`BookImageEditor`) with no Minecraft screen type, shared by the vanilla and Scribble editors and carrying several editor fixes; copying the logic per screen was rejected
+- [[Plain web links as an opt-in, codes stay the default]]: a "Compatible" toggle, off by default, writes plain web addresses so other ImagineBook versions show the pictures; codes stay the default because servers that filter links may refuse plain ones; pictures convert when edited, not in bulk
 - [[Single Fabric 26.3 target]]: one build, Fabric for Minecraft 26.3; other targets dropped, kept in git history
 - [[Private repository, sources jar on every upload]]: LGPL-3.0 compliance while the repository is private
 - [[Publish to Modrinth from version tags with an in-repo script]]: CI publishes only from a `v<VERSION>` tag, with the standard-library `tools/publish_modrinth.py` instead of a third-party action or Gradle plugin; since 1.3.2.1 the release notes hold every version since the last upload
 
 ## Status
 
-- Twelve decisions, all accepted and in force at version 1.5.0.0. The four newest (the pure download state machine and limiter, the `IBGIF1` animated-GIF format, Scribble soft `@Pseudo` support and the screen-agnostic editor model) ship with 177 JUnit tests and the Mixin smoke green, but the owner's in-game checks are open; hidden pictures (1.4.0.0) are still unchecked in game and on PepeLand.
+- Thirteen decisions, all accepted and in force at version 1.6.0.0. The newest, plain web links as an opt-in, is not checked in game. The four from 1.5.0.0 (the pure download state machine and limiter, the `IBGIF1` animated-GIF format, Scribble soft `@Pseudo` support and the screen-agnostic editor model) ship with 177 JUnit tests and the Mixin smoke green, but the owner's in-game checks are open; hidden pictures (1.4.0.0) are still unchecked in game and on PepeLand.
 - Nothing superseded yet. Revisit the sources jar decision if the repository goes public.
 
 ## Decisions in force

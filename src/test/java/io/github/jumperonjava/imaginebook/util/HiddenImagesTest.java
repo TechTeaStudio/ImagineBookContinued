@@ -11,8 +11,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -178,11 +176,5 @@ class HiddenImagesTest {
         // the editor rewrites picture n by span n; the hidden one is replaced whole, caption included
         assertEquals("[imgur:AAAAAAA,1,2,100,100,0] text X [clovi:CCCCCCC,5,6]", ImageTags.replace(page, 1, "X"));
         assertEquals(" text  ", ImageTags.strip(page));
-    }
-
-    @Test
-    void editorWritesThroughTheToggle() throws IOException {
-        String editor = Files.readString(Path.of("src/main/java/io/github/jumperonjava/imaginebook/mixin/NewBookEditScreenMixin.java"));
-        assertTrue(editor.contains("HiddenImages.write(image, Config.INSTANCE.data().hideLinks, I18n.get(\"imaginebook.hidden.caption\"))"));
     }
 }

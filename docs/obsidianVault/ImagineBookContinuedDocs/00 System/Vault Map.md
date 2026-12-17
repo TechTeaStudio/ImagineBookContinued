@@ -15,8 +15,10 @@ related:
   - "[[Store link codes, not pictures, in book text]]"
   - "[[Support Scribble as a soft Pseudo dependency]]"
   - "[[The downloader is a pure state machine with a limiter]]"
+  - "[[v1.6.0.0 Compatibility toggle]]"
+  - "[[Plain web links as an opt-in, codes stay the default]]"
 created: 2026-11-17
-updated: 2026-12-08
+updated: 2026-12-17
 ---
 
 # Vault Map
@@ -27,10 +29,10 @@ Where things live in the ImagineBook Surpassed vault. The vault folder keeps its
 
 - **Name:** ImagineBook Surpassed (ImagineBook Continued until 1.5.0.1, see [[v1.5.0.1 Renamed to ImagineBook Surpassed]]), mod id `imaginebook`, a maintained fork by Tech Tea Studio.
 - **Lineage:** ImagineBook by JavaJumper and Riflusso (https://github.com/JumperOnJava/ImagineBook), through the Minecraft 26.x port by Bratik17078 (https://github.com/Bratik17078/ImagineBook). `fabric.mod.json` lists JavaJumper and Riflusso as authors, Bratik17078 and Tech Tea Studio as contributors.
-- **What it does:** adds images to book and quill and written books. An image is a text tag on the page, `[link,x,y,width%,height%,rotation]`. Since 1.3.1.0 the editor stores a web link as a code, `imgur:<id>` or `u:<base64url>`, and since 1.3.2.0 `clovi:<file id>` or `clovi:post/<number>`, so the book holds no web address; plain `http:` and `https:` links in older books still work, and `res:` takes a resource id. Since 1.3.2.0 a link to a web page shows the page's preview picture. Since 1.4.0.0 an Imgur or clovi picture can be written hidden instead, a visible caption followed by an invisible code of U+200C and spaces, when the "Hide link" switch is on (off by default). Since 1.5.0.0 animated GIFs play, pictures work inside the Scribble mod's book screens, and the downloader is a pure state machine with a configurable limiter. The mod is client-side only; other players who have it (1.3.1.0 or later for codes, 1.3.2.0 or later for clovi codes, 1.4.0.0 or later for hidden pictures) see the images, players without it see the tag text or, for a hidden picture, only the caption.
+- **What it does:** adds images to book and quill and written books. An image is a text tag on the page, `[link,x,y,width%,height%,rotation]`. Since 1.3.1.0 the editor stores a web link as a code, `imgur:<id>` or `u:<base64url>`, and since 1.3.2.0 `clovi:<file id>` or `clovi:post/<number>`, so the book holds no web address; plain `http:` and `https:` links in older books still work, and `res:` takes a resource id. Since 1.3.2.0 a link to a web page shows the page's preview picture. Since 1.4.0.0 an Imgur or clovi picture can be written hidden instead, a visible caption followed by an invisible code of U+200C and spaces, when the "Hide link" switch is on (off by default). Since 1.5.0.0 animated GIFs play, pictures work inside the Scribble mod's book screens, and the downloader is a pure state machine with a configurable limiter. Since 1.6.0.0 a "Compatible" toggle (off by default) writes every picture as a tag with its plain web address, so the original ImagineBook and other forks show it. The mod is client-side only; other players who have it (1.3.1.0 or later for codes, 1.3.2.0 or later for clovi codes, 1.4.0.0 or later for hidden pictures) see the images, players without it see the tag text or, for a hidden picture, only the caption.
 - **Target:** Minecraft 26.3 (unobfuscated, Mojang names at runtime), Fabric Loader 0.20.1, Fabric API, Java 25. Stendhal and Scribble are optional companion mods, both supported.
 - **Licence:** LGPL-3.0-only (`LICENSE`).
-- **Version:** single source is the `VERSION` file (1.5.0.2 now; 1.3.0.0 when this vault was created), odometer style, one digit per part. `VersionDriftTest` holds `build.gradle`, `fabric.mod.json`, `tools/build_local.py` and the newest `CHANGELOG.md` heading to it.
+- **Version:** single source is the `VERSION` file (1.6.0.0 now; 1.3.0.0 when this vault was created), odometer style, one digit per part. `VersionDriftTest` holds `build.gradle`, `fabric.mod.json`, `tools/build_local.py` and the newest `CHANGELOG.md` heading to it.
 - **Branches:** day-to-day work on `main`, releases on `product`.
 - **Distribution:** Modrinth, slug `imaginebook-surpassed`, URL https://modrinth.com/mod/imaginebook-surpassed (changed from `imaginebook-continued` on 2026-12-08, followed in the repo in 1.5.0.2).
 
@@ -45,6 +47,7 @@ Where things live in the ImagineBook Surpassed vault. The vault folder keeps its
 | How downloads are bounded and made reliable | [[The downloader is a pure state machine with a limiter]] |
 | How animated GIFs play and are cached | [[The IBGIF1 animated GIF cache format]] |
 | How Scribble's book screens get pictures | [[Support Scribble as a soft Pseudo dependency]] |
+| Pictures readable by the original ImagineBook and other forks, the Compatible toggle | [[Plain web links as an opt-in, codes stay the default]], [[v1.6.0.0 Compatibility toggle]] |
 | Why the editor is a model shared by two screens | [[The book editor is a screen agnostic model]] |
 | Why the editor widgets are added from `Screen`, the Stendhal crash | [[Stendhal Compatibility]] |
 | Building, testing and the Mixin check, locally and in CI | [[Build and Test]] |

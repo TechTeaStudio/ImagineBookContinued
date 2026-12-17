@@ -2,6 +2,12 @@
 
 ImagineBook Surpassed (named ImagineBook Continued before 1.5.0.1) is a fork of [ImagineBook](https://github.com/JumperOnJava/ImagineBook) by JavaJumper and Riflusso, built on the Minecraft 26.x port by [Bratik17078](https://github.com/Bratik17078/ImagineBook). Newest version first; every heading is the content of `VERSION` at release.
 
+## 1.6.0.0
+
+- New "Compatible" switch beside the book, off by default. When it is on, pictures are written with their ordinary web address instead of a link code, so the original ImagineBook and other forks show them too. A picture added with a code, or hidden, is converted as soon as you move, resize or rotate it. "Hide link" has no effect while the switch is on.
+- Plain web addresses may be refused by servers that filter links; that is why codes stay the default.
+- Links to a clovi.ru post still need this mod: other versions cannot find the picture on the post page. Direct Imgur and clovi file links work everywhere.
+
 ## 1.5.0.2
 
 - The mod itself is unchanged from 1.5.0.1.

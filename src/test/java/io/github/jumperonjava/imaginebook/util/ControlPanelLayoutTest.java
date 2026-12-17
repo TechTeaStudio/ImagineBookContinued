@@ -29,7 +29,7 @@ class ControlPanelLayoutTest {
 
     private static List<Slot> slots(ControlPanelLayout.Slots s) {
         return List.of(s.add(), s.remove(), s.url(), s.xButton(), s.xField(), s.yButton(), s.yField(),
-                s.widthButton(), s.widthField(), s.heightButton(), s.heightField(), s.spinButton(), s.spinField(), s.hide());
+                s.widthButton(), s.widthField(), s.heightButton(), s.heightField(), s.spinButton(), s.spinField(), s.hide(), s.compat());
     }
 
     private static void assertClear(ControlPanelLayout.Slots layout, List<Rect> taken) {
@@ -93,6 +93,29 @@ class ControlPanelLayoutTest {
         for (Slot other : List.of(bottom.url(), bottom.xButton(), bottom.widthButton(), bottom.spinButton())) {
             Rect a = new Rect(bottom.hide().x(), bottom.hide().y(), bottom.hide().w(), ControlPanelLayout.ROW);
             assertFalse(a.intersects(new Rect(other.x(), other.y(), other.w(), ControlPanelLayout.ROW)), "bottom rows: " + other);
+        }
+    }
+
+    @Test
+    void compatibilityToggleTakesTheFreeHalfBesideRotation() {
+        var layout = ControlPanelLayout.panel(10, 20, 200);
+        assertEquals(layout.spinButton().y(), layout.compat().y());
+        assertEquals(layout.yButton().x(), layout.compat().x());
+        assertEquals(210, layout.compat().x() + layout.compat().w());
+        assertEquals(layout.hide().y() - ControlPanelLayout.ROW - ControlPanelLayout.GAP, layout.compat().y(), "right above Hide link");
+    }
+
+    @Test
+    void bottomRowsDoNotOverlapEachOther() {
+        var all = slots(ControlPanelLayout.bottomRows(H));
+        for (int i = 0; i < all.size(); i++) {
+            for (int j = i + 1; j < all.size(); j++) {
+                Rect a = new Rect(all.get(i).x(), all.get(i).y(), all.get(i).w(), ControlPanelLayout.ROW);
+                Rect b = new Rect(all.get(j).x(), all.get(j).y(), all.get(j).w(), ControlPanelLayout.ROW);
+                assertFalse(a.intersects(b), all.get(i) + " and " + all.get(j));
+            }
+            assertTrue(all.get(i).x() + all.get(i).w() <= 5 * 100, "inside the five columns: " + all.get(i));
+            assertTrue(all.get(i).y() + ControlPanelLayout.ROW <= H, all.get(i).toString());
         }
     }
 

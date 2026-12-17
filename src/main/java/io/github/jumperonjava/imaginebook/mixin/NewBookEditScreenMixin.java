@@ -8,8 +8,8 @@ import io.github.jumperonjava.imaginebook.resolvers.AsyncImageDownloader;
 import io.github.jumperonjava.imaginebook.ui.ControlButton;
 import io.github.jumperonjava.imaginebook.util.BookPaste;
 import io.github.jumperonjava.imaginebook.util.ControlPanelLayout;
-import io.github.jumperonjava.imaginebook.util.HiddenImages;
 import io.github.jumperonjava.imaginebook.util.ImageFit;
+import io.github.jumperonjava.imaginebook.util.ImageWriter;
 import io.github.jumperonjava.imaginebook.util.LinkCodes;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -84,6 +84,7 @@ public abstract class NewBookEditScreenMixin extends Screen implements BookEditS
     @Unique private Button imaginebook$removeButton;
     @Unique private Button imaginebook$addButton;
     @Unique private Button imaginebook$hideButton;
+    @Unique private Button imaginebook$compatButton;
 
     // Set while the fields are filled from the selected picture: EditBox.setValue always calls the
     // responder, which rounded 37.5 % to 38 % and rewrote the page on a mere selection.
@@ -128,12 +129,18 @@ public abstract class NewBookEditScreenMixin extends Screen implements BookEditS
     /** How a picture goes into the page: the hidden form when the toggle is on and the source fits. */
     @Unique
     private String imaginebook$write(ImageData image) {
-        return HiddenImages.write(image, Config.INSTANCE.data().hideLinks, I18n.get("imaginebook.hidden.caption"));
+        var settings = Config.INSTANCE.data();
+        return ImageWriter.write(image, settings.hideLinks, settings.compatLinks, I18n.get("imaginebook.hidden.caption"));
     }
 
     @Unique
     private static Component imaginebook$hideLabel() {
         return Component.translatable(Config.INSTANCE.data().hideLinks ? "imaginebook.gui.hide.on" : "imaginebook.gui.hide.off");
+    }
+
+    @Unique
+    private static Component imaginebook$compatLabel() {
+        return Component.translatable(Config.INSTANCE.data().compatLinks ? "imaginebook.gui.compat.on" : "imaginebook.gui.compat.off");
     }
 
     /** A page turn, whoever made it (vanilla buttons, keys, Stendhal, a paste), drops selection and drag. */
@@ -296,6 +303,20 @@ public abstract class NewBookEditScreenMixin extends Screen implements BookEditS
             b.setMessage(imaginebook$hideLabel());
             editor.mutateSelected(d -> d);
         }));
+        imaginebook$hideButton.active = !Config.INSTANCE.data().compatLinks;
+
+        // Global switch too; while it is on every picture is written as a plain tag, so Hide link is greyed.
+        imaginebook$compatButton = addRenderableWidget(new ControlButton(slots.compat(), imaginebook$compatLabel(),
+                "imaginebook.gui.compat.tooltip", (b) -> {
+            Config.INSTANCE.mutateData(d -> {
+                d.compatLinks = !d.compatLinks;
+                return d;
+            });
+            b.setMessage(imaginebook$compatLabel());
+            imaginebook$hideButton.active = !Config.INSTANCE.data().compatLinks;
+            editor.mutateSelected(d -> d);
+            imaginebook$updateFields();
+        }));
 
         imaginebook$showControls(false);
         imaginebook$updateFields();
@@ -337,7 +358,7 @@ public abstract class NewBookEditScreenMixin extends Screen implements BookEditS
             field.setVisible(editing);
         }
         for (var button : List.of(imaginebook$xPosButton, imaginebook$yPosButton, imaginebook$widthButton,
-                imaginebook$heightButton, imaginebook$spinButton, imaginebook$hideButton)) {
+                imaginebook$heightButton, imaginebook$spinButton, imaginebook$hideButton, imaginebook$compatButton)) {
             button.visible = editing;
         }
     }

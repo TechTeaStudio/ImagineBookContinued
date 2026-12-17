@@ -38,6 +38,8 @@ public class Config {
         public boolean imgurAccept = false;
         /** Write Imgur and clovi pictures as a caption with an invisible code (util.HiddenImages). Off by default. */
         public boolean hideLinks = false;
+        /** Write every picture as a tag with its plain web address, which the original ImagineBook and other forks read (util.ImageWriter). Off by default. */
+        public boolean compatLinks = false;
         /** Pictures downloaded at the same time. */
         public int maxConcurrentDownloads = 3;
         /** Downloaded pictures kept loaded as textures; the least recently shown one is unloaded first. */

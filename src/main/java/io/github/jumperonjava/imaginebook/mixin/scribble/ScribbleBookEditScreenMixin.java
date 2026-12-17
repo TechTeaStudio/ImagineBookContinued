@@ -7,8 +7,8 @@ import io.github.jumperonjava.imaginebook.image.ImageData;
 import io.github.jumperonjava.imaginebook.resolvers.AsyncImageDownloader;
 import io.github.jumperonjava.imaginebook.ui.ControlButton;
 import io.github.jumperonjava.imaginebook.util.ControlPanelLayout;
-import io.github.jumperonjava.imaginebook.util.HiddenImages;
 import io.github.jumperonjava.imaginebook.util.ImageFit;
+import io.github.jumperonjava.imaginebook.util.ImageWriter;
 import io.github.jumperonjava.imaginebook.util.LinkCodes;
 import me.chrr.scribble.gui.edit.RichEditBox;
 import me.chrr.scribble.screen.ScribbleBookScreen;
@@ -70,6 +70,7 @@ public abstract class ScribbleBookEditScreenMixin extends ScribbleBookScreen<Sty
     @Unique private Button imaginebook$removeButton;
     @Unique private Button imaginebook$addButton;
     @Unique private Button imaginebook$hideButton;
+    @Unique private Button imaginebook$compatButton;
 
     @Unique private boolean imaginebook$updatingFields;
     @Unique private boolean imaginebook$linkFocused;
@@ -123,12 +124,18 @@ public abstract class ScribbleBookEditScreenMixin extends ScribbleBookScreen<Sty
 
     @Unique
     private String imaginebook$write(ImageData image) {
-        return HiddenImages.write(image, Config.INSTANCE.data().hideLinks, I18n.get("imaginebook.hidden.caption"));
+        var settings = Config.INSTANCE.data();
+        return ImageWriter.write(image, settings.hideLinks, settings.compatLinks, I18n.get("imaginebook.hidden.caption"));
     }
 
     @Unique
     private static Component imaginebook$hideLabel() {
         return Component.translatable(Config.INSTANCE.data().hideLinks ? "imaginebook.gui.hide.on" : "imaginebook.gui.hide.off");
+    }
+
+    @Unique
+    private static Component imaginebook$compatLabel() {
+        return Component.translatable(Config.INSTANCE.data().compatLinks ? "imaginebook.gui.compat.on" : "imaginebook.gui.compat.off");
     }
 
     @Unique
@@ -277,6 +284,20 @@ public abstract class ScribbleBookEditScreenMixin extends ScribbleBookScreen<Sty
             b.setMessage(imaginebook$hideLabel());
             imaginebook$editor().mutateSelected(d -> d);
         }));
+        imaginebook$hideButton.active = !Config.INSTANCE.data().compatLinks;
+
+        // Global switch too; while it is on every picture is written as a plain tag, so Hide link is greyed.
+        imaginebook$compatButton = addRenderableWidget(new ControlButton(slots.compat(), imaginebook$compatLabel(),
+                "imaginebook.gui.compat.tooltip", (b) -> {
+            Config.INSTANCE.mutateData(d -> {
+                d.compatLinks = !d.compatLinks;
+                return d;
+            });
+            b.setMessage(imaginebook$compatLabel());
+            imaginebook$hideButton.active = !Config.INSTANCE.data().compatLinks;
+            imaginebook$editor().mutateSelected(d -> d);
+            imaginebook$updateFields();
+        }));
 
         imaginebook$showControls(false);
         imaginebook$updateFields();
@@ -318,7 +339,7 @@ public abstract class ScribbleBookEditScreenMixin extends ScribbleBookScreen<Sty
             field.setVisible(editing);
         }
         for (var button : List.of(imaginebook$xPosButton, imaginebook$yPosButton, imaginebook$widthButton,
-                imaginebook$heightButton, imaginebook$spinButton, imaginebook$hideButton)) {
+                imaginebook$heightButton, imaginebook$spinButton, imaginebook$hideButton, imaginebook$compatButton)) {
             button.visible = editing;
         }
     }

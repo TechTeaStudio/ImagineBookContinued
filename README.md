@@ -11,6 +11,7 @@ ImagineBook Surpassed (formerly ImagineBook Continued) is Tech Tea Studio's main
 - The tag never holds a web address (some link filters still refuse it, see hidden links below): an Imgur link is stored as `imgur:<id>`, a clovi.ru link as `clovi:<id>` or `clovi:post/<number>`, any other link as `u:<base64url>`. The game downloads from the real address.
 - A link to a page works when the page names a preview picture (`og:image`), as clovi.ru posts and Imgur pages do.
 - Hidden links (off by default, a switch beside the book): Imgur and clovi pictures are written as a caption with an invisible code of spaces and zero-width characters, so the page text holds no link at all. Use it only where the server allows pictures in books.
+- Compatible mode (off by default, a switch beside the book): pictures are written with their plain web address, so the original ImagineBook and other forks show them; coded and hidden pictures are converted when you move or resize them. Plain addresses may be refused by servers that filter links.
 - `res:<namespace>:<path>` shows a texture from the game or a resource pack instead of a web picture.
 - Pasting long text into the book fills the next pages within the vanilla page and book limits.
 - Works inside **Scribble**'s book editor and reader too (optional, Scribble is not required).

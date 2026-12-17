@@ -3,6 +3,7 @@ package io.github.jumperonjava.imaginebook.editor;
 import io.github.jumperonjava.imaginebook.ImageSerializer;
 import io.github.jumperonjava.imaginebook.image.ImageData;
 import io.github.jumperonjava.imaginebook.util.HiddenImages;
+import io.github.jumperonjava.imaginebook.util.ImageWriter;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -354,6 +355,40 @@ class BookImageEditorTest {
         assertTrue(editor.setX(40));
         assertTrue(text.startsWith("Pic" + HiddenImages.MARKER), text);
         assertEquals(40f, onPage().get(0).x);
+    }
+
+    private BookImageEditor compatibleEditor() {
+        return new BookImageEditor(BookImageEditor.Page.of(() -> text, value -> text = value, LIMIT),
+                image -> ImageWriter.write(image, true, true, "Pic"), image -> 100, image -> 100);
+    }
+
+    @Test
+    void compatibleEditorWritesAnEnteredLinkAsAPlainAddress() {
+        text = "[,36,30,100,100,0]";
+        BookImageEditor editor = compatibleEditor();
+        editor.select(0);
+        assertTrue(editor.setLink("https://imgur.com/MK3eW3A"));
+        assertEquals("[https://i.imgur.com/MK3eW3A.png,36,30,100,100,0]", text);
+        assertFalse(editor.setLink("https://i.imgur.com/MK3eW3A.png"), "the link it shows is not a new link");
+        assertEquals("[https://i.imgur.com/MK3eW3A.png,36,30,100,100,0]", text);
+    }
+
+    @Test
+    void compatibleEditorConvertsACodedPictureWhenItIsMoved() {
+        text = "intro " + ONE + TWO;
+        BookImageEditor editor = compatibleEditor();
+        editor.startDrag(0);
+        editor.drag(5, 0);
+        assertEquals("intro [https://i.imgur.com/MK3eW3A.png,15,20,50,50,0]" + TWO, text, "only the touched picture");
+    }
+
+    @Test
+    void compatibleEditorConvertsAHiddenPictureWhenItIsResized() {
+        text = "intro " + HiddenImages.encode(picture(), "My cat").orElseThrow() + " outro";
+        BookImageEditor editor = compatibleEditor();
+        editor.select(0);
+        assertTrue(editor.setWidthPercent(50));
+        assertEquals("intro [https://i.imgur.com/MK3eW3A.png,10,20,50,100,0] outro", text);
     }
 
     @Test

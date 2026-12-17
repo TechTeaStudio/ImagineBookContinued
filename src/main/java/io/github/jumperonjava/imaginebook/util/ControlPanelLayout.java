@@ -32,7 +32,7 @@ public final class ControlPanelLayout {
     public record Slots(Slot add, Slot remove, Slot url,
                         Slot xButton, Slot xField, Slot yButton, Slot yField,
                         Slot widthButton, Slot widthField, Slot heightButton, Slot heightField,
-                        Slot spinButton, Slot spinField, Slot hide) {}
+                        Slot spinButton, Slot spinField, Slot hide, Slot compat) {}
 
     private ControlPanelLayout() {}
 
@@ -60,7 +60,8 @@ public final class ControlPanelLayout {
 
     /**
      * Add and Remove on top, the link under them, then position, size and rotation, each a small
-     * button (scroll over it to nudge the value) next to its field, and the hidden-link toggle last.
+     * button (scroll over it to nudge the value) next to its field, the compatibility toggle in the
+     * free half beside rotation, and the hidden-link toggle last.
      */
     public static Slots panel(int x, int y, int width) {
         int half = (width - GAP) / 2;
@@ -75,10 +76,13 @@ public final class ControlPanelLayout {
                 new Slot(x, row[3], ROW), new Slot(x + ROW + 2, row[3], field),
                 new Slot(right, row[3], ROW), new Slot(right + ROW + 2, row[3], field),
                 new Slot(x, row[4], ROW), new Slot(x + ROW + 2, row[4], field),
-                new Slot(x, row[5], width));
+                new Slot(x, row[5], width), new Slot(right, row[4], half));
     }
 
-    /** The original two rows along the bottom edge, for screens too narrow for a side panel. */
+    /**
+     * The original two rows along the bottom edge, for screens too narrow for a side panel. The link
+     * field gave its second column to the compatibility toggle.
+     */
     public static Slots bottomRows(int screenHeight) {
         int column = 96;
         int top = screenHeight - 50 + GAP;
@@ -87,12 +91,12 @@ public final class ControlPanelLayout {
         for (int i = 0; i < 5; i++) col[i] = GAP + i * (column + GAP);
         int field = column - 24;
         return new Slots(
-                new Slot(col[0], second, column), new Slot(col[1], second, column), new Slot(col[0], top, 2 * column + GAP),
+                new Slot(col[0], second, column), new Slot(col[1], second, column), new Slot(col[0], top, column),
                 new Slot(col[2], top, ROW), new Slot(col[2] + 24, top, field),
                 new Slot(col[2], second, ROW), new Slot(col[2] + 24, second, field),
                 new Slot(col[3], top, ROW), new Slot(col[3] + 24, top, field),
                 new Slot(col[3], second, ROW), new Slot(col[3] + 24, second, field),
                 new Slot(col[4], second, ROW), new Slot(col[4] + 24, second, field),
-                new Slot(col[4], top, column));  // the free top cell of the last column
+                new Slot(col[4], top, column), new Slot(col[1], top, column));
     }
 }

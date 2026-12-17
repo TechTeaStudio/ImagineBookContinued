@@ -18,6 +18,7 @@ class ConfigTest {
     private static void assertDefaults(Config.Data data) {
         assertFalse(data.imgurAccept);
         assertFalse(data.hideLinks);
+        assertFalse(data.compatLinks);
         assertEquals(3, data.maxConcurrentDownloads);
         assertEquals(256, data.maxCachedImages);
         assertEquals(8 * 1024 * 1024, data.maxDownloadBytes);
@@ -62,6 +63,15 @@ class ConfigTest {
         assertTrue(data.hideLinks);
         assertEquals(3, data.maxConcurrentDownloads);
         assertEquals(1024, data.maxImageDimension);
+    }
+
+    @Test
+    void theCompatibilitySwitchIsReadFromTheFile() throws IOException {
+        Path file = dir.resolve("imaginebook.json");
+        Files.writeString(file, "{\"compatLinks\": true}");
+        assertTrue(Config.Data.load(file).compatLinks);
+        Files.writeString(file, "{\"hideLinks\": true}");
+        assertFalse(Config.Data.load(file).compatLinks, "a file from before the switch");
     }
 
     @Test

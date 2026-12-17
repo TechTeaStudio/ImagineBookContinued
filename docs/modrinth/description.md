@@ -22,13 +22,14 @@ Formerly **ImagineBook Continued**. Updating? Delete the old `imaginebook-contin
 - **Light on your game.** Only a few pictures download at once, big photos are shrunk before they are stored, and once many pictures are loaded, the ones you saw longest ago are unloaded. A slow or broken link never holds up the others.
 - **Styled controls.** The buttons beside the book have their own look, and every control has a tooltip.
 - **Hidden links (optional, off by default).** A switch beside the book writes Imgur and clovi pictures as a caption with an invisible code, so the page text holds no link at all. Use it only where the server allows pictures in books.
+- **Compatible mode (optional, off by default).** A switch beside the book writes pictures with their plain web address, so players with the original ImagineBook or another fork see them too. Servers that filter links may refuse such a book.
 - **Long text paste** fills the next pages.
 
 ## Good to know
 
 - Minecraft 26.3, Fabric. Needs Fabric API.
 - Install it on your game only, not on the server.
-- Players without the mod see a short code in square brackets where the picture is, or only the caption of a hidden picture. Other ImagineBook versions show an error icon for pictures added with this mod; books made with them open here as usual.
+- Players without the mod see a short code in square brackets where the picture is, or only the caption of a hidden picture. Other ImagineBook versions show an error icon for pictures added with this mod, unless Compatible mode was on; books made with them open here as usual.
 - A picture can be up to 8 MB. A very large or very long GIF is refused and shows an error icon.
 - The limits live in `config/imaginebook.json`: `maxConcurrentDownloads` (3), `maxCachedImages` (256), `maxDownloadBytes` (8 MB), `maxImageDimension` (1024 px) and `maxGifFrames` (240).
 - Your game downloads each picture straight from its site, which sees your IP address like any web page does. Pictures are kept in the `imaginebook` folder of your game directory; delete it to clear them.

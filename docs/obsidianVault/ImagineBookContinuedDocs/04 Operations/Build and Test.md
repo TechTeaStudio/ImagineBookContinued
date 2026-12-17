@@ -4,7 +4,7 @@ status: active
 priority: high
 tags: [ops, runbook, build, test, ci]
 aliases: [Build runbook, Local build]
-summary: "How to build and test the mod: the Gradle-free local build, the windowless Mixin smoke check with Stendhal and with Scribble (--scribble), the optional in-game test, and the Gradle build that CI runs on product and v* tags. 177 JUnit tests at 1.5.0.0."
+summary: "How to build and test the mod: the Gradle-free local build, the windowless Mixin smoke check with Stendhal and with Scribble (--scribble), the optional in-game test, and the Gradle build that CI runs on product and v* tags. 191 JUnit tests at 1.6.0.0."
 related:
   - "[[Release to Modrinth]]"
   - "[[Stendhal Compatibility]]"
@@ -15,8 +15,9 @@ related:
   - "[[v1.4.0.0 Hidden links]]"
   - "[[v1.5.0.0 Quality rework, Scribble, animated GIFs]]"
   - "[[v1.5.0.1 Renamed to ImagineBook Surpassed]]"
+  - "[[v1.6.0.0 Compatibility toggle]]"
 created: 2026-11-17
-updated: 2026-12-08
+updated: 2026-12-17
 ---
 
 # Build and Test
@@ -94,10 +95,10 @@ Used by CI, and locally when bandwidth allows. Fabric Loom 1.19.3 (`net.fabricmc
 
 ## Unit tests
 
-`BookPasteTest`, `RetryPolicyTest`, `PagePreviewTest`, `ImageTagsTest`, `ImageFitTest`, `LinkCodesTest`, `HiddenImagesTest`, `ControlPanelLayoutTest`, `StendhalCompatSourceTest`, `CiWorkflowTest`, `VersionDriftTest` and, since 1.5.0.0, `DownloadManagerTest`, `GifAnimationTest`, `BookImageEditorTest`, `ScribblePagesTest`, `ConfigTest`, `ImageSerializerTest` and `ImageDataTest` in `src/test/java/`, JUnit 5; 177 tests at 1.5.0.0. History: 48 at 1.3.1.0; 60 at 1.3.1.1 (6 more in `ImageTagsTest`, 6 in the new `ImageFitTest`, see [[v1.3.1.1 Bracket text and fitted pictures]]); 71 at 1.3.2.0 (4 more in `LinkCodesTest`, 7 in the new `PagePreviewTest`, see [[v1.3.2.0 clovi.ru and page links]]), unchanged at 1.3.2.1; 87 at 1.4.0.0 (15 in the new `HiddenImagesTest`, 1 more in `ControlPanelLayoutTest`, see [[v1.4.0.0 Hidden links]]); 177 at 1.5.0.0, with the pure download state machine, the GIF container, the screen-agnostic editor and the Scribble page bridge each getting their own suite (see [[v1.5.0.0 Quality rework, Scribble, animated GIFs]]). They run in both `build_local.py --test` and `./gradlew build`.
+`BookPasteTest`, `RetryPolicyTest`, `PagePreviewTest`, `ImageTagsTest`, `ImageFitTest`, `LinkCodesTest`, `HiddenImagesTest`, `ControlPanelLayoutTest`, `StendhalCompatSourceTest`, `CiWorkflowTest`, `VersionDriftTest` and, since 1.5.0.0, `DownloadManagerTest`, `GifAnimationTest`, `BookImageEditorTest`, `ScribblePagesTest`, `ConfigTest`, `ImageSerializerTest` and `ImageDataTest`, and since 1.6.0.0 `ImageWriterTest`, in `src/test/java/`, JUnit 5; 191 tests at 1.6.0.0. History: 48 at 1.3.1.0; 60 at 1.3.1.1 (6 more in `ImageTagsTest`, 6 in the new `ImageFitTest`, see [[v1.3.1.1 Bracket text and fitted pictures]]); 71 at 1.3.2.0 (4 more in `LinkCodesTest`, 7 in the new `PagePreviewTest`, see [[v1.3.2.0 clovi.ru and page links]]), unchanged at 1.3.2.1; 87 at 1.4.0.0 (15 in the new `HiddenImagesTest`, 1 more in `ControlPanelLayoutTest`, see [[v1.4.0.0 Hidden links]]); 177 at 1.5.0.0, with the pure download state machine, the GIF container, the screen-agnostic editor and the Scribble page bridge each getting their own suite (see [[v1.5.0.0 Quality rework, Scribble, animated GIFs]]); 191 at 1.6.0.0 (the new `ImageWriterTest`, additions to `ConfigTest`, `BookImageEditorTest` and `ControlPanelLayoutTest`, and the source-grep `HiddenImagesTest.editorWritesThroughTheToggle` removed, see [[v1.6.0.0 Compatibility toggle]]). They run in both `build_local.py --test` and `./gradlew build`.
 
 - `PagePreviewTest` (`src/test/java/.../resolvers/PagePreviewTest.java`) needs no network: it parses the head of the real clovi post https://clovi.ru/post/12207 as served on 2026-11-17, checks picture signatures on byte arrays, and reads `AsyncImageDownloader.java` to check the page step reads the preview once through `readLimited`. Like the other source checks it reads paths relative to the repository root, so run the tests from there.
-- `HiddenImagesTest` (`src/test/java/.../util/HiddenImagesTest.java`, since 1.4.0.0) covers the hidden pictures: round trips for Imgur, clovi file and clovi post, no link characters in the code, a flipped bit rejected, pictures among ordinary text, clamping, the caption kept on rewrite, other sources staying tags, one picture order with visible tags, and the editor wiring (a source check of `NewBookEditScreenMixin`). Two tests check the game itself rather than the mod: `vanillaServerKeepsEveryCharacter` runs Minecraft's `StringUtil.isAllowedChatCharacter` over a code, and `zeroIsZeroWidthInTheVanillaFont` reads `assets/minecraft/font/include/space.json` from the classpath, where the Minecraft jar provides it. If a game update changes either fact, these fail first; see [[Hide pictures as a caption with an invisible code]].
+- `HiddenImagesTest` (`src/test/java/.../util/HiddenImagesTest.java`, since 1.4.0.0) covers the hidden pictures: round trips for Imgur, clovi file and clovi post, no link characters in the code, a flipped bit rejected, pictures among ordinary text, clamping, the caption kept on rewrite, other sources staying tags, one picture order with visible tags, and until 1.6.0.0 the editor wiring (a source check of `NewBookEditScreenMixin`, removed in 1.6.0.0; the writer is now covered by `ImageWriterTest`). Two tests check the game itself rather than the mod: `vanillaServerKeepsEveryCharacter` runs Minecraft's `StringUtil.isAllowedChatCharacter` over a code, and `zeroIsZeroWidthInTheVanillaFont` reads `assets/minecraft/font/include/space.json` from the classpath, where the Minecraft jar provides it. If a game update changes either fact, these fail first; see [[Hide pictures as a caption with an invisible code]].
 
 The release script has its own Python tests, `tools/test_publish_modrinth.py` (unittest, 18 tests at 1.4.0.0, unchanged since 1.3.2.1): `python -m unittest discover -s tools -p "test_*.py"`. History: 13 at 1.3.2.0; 18 at 1.3.2.1 (5 in the new `ChangelogSince` class for the release notes since the last upload, see [[v1.3.2.1 Release notes since the last upload]] and [[Release to Modrinth#Release notes since the last upload]]).
 
@@ -114,3 +115,4 @@ The release script has its own Python tests, `tools/test_publish_modrinth.py` (u
 - [[Support Scribble as a soft Pseudo dependency]]
 - [[Module Layout]]
 - [[v1.5.0.0 Quality rework, Scribble, animated GIFs]]
+- [[v1.6.0.0 Compatibility toggle]]
