@@ -83,6 +83,22 @@ class ImageWriterTest {
         assertEquals("[" + spaced + ",10,20,50,50,90]", compatible(spaced));
     }
 
+    /** What TheEvilM's 26.3 port (upstream 26.3-port, 1.3.2) reads from a tag: link, x, y, width %, height %. */
+    @Test
+    void theEvilPortReadsEveryPageThePagesCommandWrites() {
+        List<PageCommand.Request> all = PageCommand.parseAll("ibook pages 19 1 148 148"
+                + " https://i.imgur.com/j5QQUvx.png https://i.imgur.com/1W4vwax.png https://i.imgur.com/gUt2zjs.png");
+        List<String> ids = List.of("j5QQUvx", "1W4vwax", "gUt2zjs");
+        for (int i = 0; i < 3; i++) {
+            String tag = ImageWriter.write(all.get(i).image(), false, true, "Pic");
+            Matcher evil = ORIGINAL_MOD.matcher(tag);
+            assertTrue(evil.matches(), tag);
+            String[] parts = tag.substring(1, tag.length() - 1).split(",");
+            assertEquals("https://i.imgur.com/" + ids.get(i) + ".png", parts[0]);
+            assertEquals(List.of("19", "1", "148", "148", "0"), List.of(parts).subList(1, 6));
+        }
+    }
+
     @Test
     void theOriginalModReadsCompatibleTags() {
         String withComma = LinkCodes.encode("https://example.com/a,b.png");

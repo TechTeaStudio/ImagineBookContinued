@@ -2,6 +2,10 @@
 
 ImagineBook Surpassed (named ImagineBook Continued before 1.5.0.1) is a fork of [ImagineBook](https://github.com/JumperOnJava/ImagineBook) by JavaJumper and Riflusso, built on the Minecraft 26.x port by [Bratik17078](https://github.com/Bratik17078/ImagineBook). Newest version first; every heading is the content of `VERSION` at release.
 
+## 1.8.0.1
+
+- Test: every page `/ibook pages` writes in compatible mode is read by TheEvilM's 26.3 port (upstream 26.3-port) as the same link, place and size. No code change.
+
 ## 1.8.0.0
 
 - New `/imaginebook pages <x> <y> <width%> <height%> <link> [link ...]` (or `/ibook pages`): one picture per link on pages 1, 2, 3 and on, all at the same place, saved as a single edit. Servers may drop a book edit that comes shortly after the previous one, so several `/ibook page` commands in a row could leave a page empty; `pages` sends everything at once and needs no pauses.
