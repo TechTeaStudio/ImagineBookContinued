@@ -1,8 +1,9 @@
-"""Build ImagineBook Surpassed without Gradle, from the jars an installed MultiMC already has.
+"""Build ImagineBook Surpassed without Gradle, from the jars an installed launcher already has.
 
 Why: the owner works over a slow, metered mobile link. A first Gradle + Loom build downloads about
 460-500 MB (Gradle, JDK 25, Minecraft server jar and libraries). This script downloads about 6 MB once
-(the ECJ compiler and the JUnit console launcher) and compiles against MultiMC's copy of Minecraft 26.3.
+(the ECJ compiler and the JUnit console launcher) and compiles against the launcher's copy of Minecraft
+26.3: MultiMC's (the laptop) or, without one, the Modrinth App's (the home PC).
 CI builds with Gradle (build.gradle); both read VERSION, which VersionDriftTest checks.
 
 Usage (from the repository root):
@@ -10,6 +11,7 @@ Usage (from the repository root):
     python tools/build_local.py --test     # also run the JUnit tests and the release script tests
 Environment:
     MULTIMC_ROOT      MultiMC folder (default D:/UslessTrash/MultiMC)
+    MODRINTH_META     the Modrinth App's meta folder (default %APPDATA%/ModrinthApp/meta), used when there is no MultiMC
     IMAGINEBOOK_JAVA  java.exe of a Java 25 runtime (a JRE is enough for ECJ)
 """
 import argparse
@@ -34,6 +36,8 @@ WEBP = "webp-imageio-0.1.6.jar"
 MIXINEXTRAS = "0.5.5"  # the version nested in Fabric Loader 0.20.1; build.gradle names the same one
 # Compiled against, never packaged: the mixins in mixin/scribble apply only when the player has Scribble.
 SCRIBBLE = "scribble-2.1.0+mc26.3.jar"
+# Compiled against, never packaged: only Mod Menu loads platform/ModMenuEntrypoint.
+MODMENU = "modmenu-21.0.0.jar"
 
 # name -> (url, sha1). Checksums pin exactly what was reviewed; a mismatch aborts the build.
 DOWNLOADS = {
@@ -46,6 +50,8 @@ DOWNLOADS = {
                                    None),
     SCRIBBLE: ("https://api.modrinth.com/maven/maven/modrinth/scribble/2.1.0+mc26.3/" + SCRIBBLE,
                "cac789e572d205e933f597a03e9e03b5a089d1f6"),
+    MODMENU: ("https://api.modrinth.com/maven/maven/modrinth/modmenu/21.0.0/" + MODMENU,
+              "66ec40f1cd0c037ddca2b5fc6b4b976d479c18e8"),
 }
 DEFAULT_JAVA = Path.home() / "AppData/Roaming/ModrinthApp/meta/java_versions/zulu25.36.205-ca-jre25.0.4.1-win_x64/bin/java.exe"
 
@@ -94,21 +100,50 @@ def maven_path(libs, name):
     return libs / group.replace(".", "/") / artifact / version / f"{artifact}-{version}{classifier}.jar"
 
 
-def classpath(multimc):
-    libs = multimc / "libraries"
-    jars = [libs / f"com/mojang/minecraft/{MC}/minecraft-{MC}-client.jar"]
-    for meta in (multimc / f"meta/net.minecraft/{MC}.json", multimc / f"meta/net.fabricmc.fabric-loader/{LOADER}.json"):
+def launcher_root():
+    """MultiMC when it is there, else the Modrinth App's meta folder."""
+    multimc = Path(os.environ.get("MULTIMC_ROOT", "D:/UslessTrash/MultiMC"))
+    if (multimc / "libraries").is_dir():
+        return multimc
+    return Path(os.environ.get("MODRINTH_META", Path.home() / "AppData/Roaming/ModrinthApp/meta"))
+
+
+def loader_jar(root):
+    return root / f"libraries/net/fabricmc/fabric-loader/{LOADER}/fabric-loader-{LOADER}.jar"
+
+
+def game_jars(root):
+    """Minecraft, its libraries and Fabric Loader, as the launcher downloaded them."""
+    libs = root / "libraries"
+    modrinth = root / f"versions/{MC}-{LOADER}/{MC}-{LOADER}.json"
+    if modrinth.exists():
+        client = modrinth.with_suffix(".jar")
+        metas = [modrinth]
+    else:
+        client = libs / f"com/mojang/minecraft/{MC}/minecraft-{MC}-client.jar"
+        metas = [root / f"meta/net.minecraft/{MC}.json", root / f"meta/net.fabricmc.fabric-loader/{LOADER}.json"]
+        intermediary = root / f"meta/net.fabricmc.intermediary/{MC}.json"
+        if intermediary.exists():
+            metas.insert(0, intermediary)
+    missing = [j for j in [client, loader_jar(root)] + metas if not j.exists()]
+    if missing:
+        sys.exit("missing from the launcher: " + ", ".join(map(str, missing)))
+    jars = [client]
+    for meta in metas:
         for lib in json.loads(meta.read_text(encoding="utf-8")).get("libraries", []):
             path = maven_path(libs, lib["name"])
-            if path.exists():
+            if path.exists() and path not in jars:
                 jars.append(path)
-    loader = libs / f"net/fabricmc/fabric-loader/{LOADER}/fabric-loader-{LOADER}.jar"
-    jars.append(loader)
-    missing = [j for j in jars if not j.exists()]
-    if missing:
-        sys.exit("missing from MultiMC: " + ", ".join(map(str, missing)))
-    jars.append(mixinextras(loader))
+    if loader_jar(root) not in jars:
+        jars.append(loader_jar(root))
+    return jars
+
+
+def classpath(root):
+    jars = game_jars(root)
+    jars.append(mixinextras(loader_jar(root)))
     jars.append(cached(SCRIBBLE))
+    jars.append(cached(MODMENU))
     return jars
 
 
@@ -192,9 +227,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--test", action="store_true")
     args = ap.parse_args()
-    multimc = Path(os.environ.get("MULTIMC_ROOT", "D:/UslessTrash/MultiMC"))
     java = java_exe()
-    cp = classpath(multimc)
+    cp = classpath(launcher_root())
     classes = OUT / "classes"
     shutil.rmtree(classes, ignore_errors=True)
     ecj(java, cp, classes, sorted((ROOT / "src/main/java").rglob("*.java")))

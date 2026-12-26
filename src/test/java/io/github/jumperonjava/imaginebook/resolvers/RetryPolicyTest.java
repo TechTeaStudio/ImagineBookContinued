@@ -18,11 +18,13 @@ class RetryPolicyTest {
     }
 
     @Test
-    void waitGrowsWithEachFailure() {
-        var policy = new RetryPolicy(5, 30 * SECOND);
-        assertEquals(30 * SECOND, policy.delayAfter(1));
-        assertEquals(60 * SECOND, policy.delayAfter(2));
-        assertEquals(90 * SECOND, policy.delayAfter(3));
+    void waitDoublesWithEachFailureUpToAMinute() {
+        var policy = new RetryPolicy(10, 3 * SECOND);
+        assertEquals(3 * SECOND, policy.delayAfter(1));
+        assertEquals(6 * SECOND, policy.delayAfter(2));
+        assertEquals(24 * SECOND, policy.delayAfter(4));
+        assertEquals(60 * SECOND, policy.delayAfter(6));
+        assertEquals(60 * SECOND, policy.delayAfter(400));
     }
 
     @Test

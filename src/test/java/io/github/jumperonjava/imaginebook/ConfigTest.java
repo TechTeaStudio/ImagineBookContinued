@@ -1,5 +1,8 @@
 package io.github.jumperonjava.imaginebook;
 
+import io.github.jumperonjava.imaginebook.resolvers.HttpFetcher;
+import io.github.jumperonjava.imaginebook.resolvers.NetworkRoutes;
+import io.github.jumperonjava.imaginebook.resolvers.RetryPolicy;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -19,6 +22,9 @@ class ConfigTest {
         assertFalse(data.imgurAccept);
         assertFalse(data.hideLinks);
         assertFalse(data.compatLinks);
+        assertEquals(NetworkRoutes.Mode.AUTO, data.proxyMode);
+        assertEquals(new HttpFetcher.Settings(NetworkRoutes.Mode.AUTO, "", 0, 10_000, 15_000), data.network());
+        assertEquals(new RetryPolicy(5, 3_000), data.retry());
         assertEquals(3, data.maxConcurrentDownloads);
         assertEquals(256, data.maxCachedImages);
         assertEquals(8 * 1024 * 1024, data.maxDownloadBytes);
@@ -31,6 +37,17 @@ class ConfigTest {
         Path file = dir.resolve("imaginebook.json");
         Files.writeString(file, "{\"maxGifFrames\": 60}");
         assertEquals(60, Config.Data.load(file).maxGifFrames);
+    }
+
+    @Test
+    void theNetworkSettingsAreReadFromTheFileAndAnUnknownModeIsAutomatic() throws IOException {
+        Path file = dir.resolve("imaginebook.json");
+        Files.writeString(file, "{\"proxyMode\": \"SOCKS\", \"proxyHost\": \"h\", \"proxyPort\": 9, \"connectTimeoutSeconds\": 0}");
+        assertEquals(new HttpFetcher.Settings(NetworkRoutes.Mode.SOCKS, "h", 9, 1_000, 15_000), Config.Data.load(file).network());
+        Files.writeString(file, "{\"proxyMode\": \"TOR\", \"proxyHost\": null, \"hideLinks\": true}");
+        var data = Config.Data.load(file);
+        assertEquals(new HttpFetcher.Settings(NetworkRoutes.Mode.AUTO, "", 0, 10_000, 15_000), data.network());
+        assertTrue(data.hideLinks, "the rest of the file is kept");
     }
 
     @Test

@@ -24,9 +24,12 @@ import build_local as B  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 GAME = B.ROOT / "build" / "ingame"
-DEFAULT_MODS = Path("D:/UslessTrash/MultiMC/instances/PEPELAND 10 26.3/.minecraft/mods")
+# The PepeLand profile's mods: MultiMC's on the laptop, the Modrinth App's on the home PC.
+DEFAULT_MODS = next((p for p in (Path("D:/UslessTrash/MultiMC/instances/PEPELAND 10 26.3/.minecraft/mods"),
+                                 Path.home() / "AppData/Roaming/ModrinthApp/profiles/PEPELAND 10 26.3/mods") if p.is_dir()),
+                    Path("mods"))
 # Only level.dat and data/ (a few KB) are copied from here; the source world is never written to.
-WORLD_FROM = Path(os.environ.get("INGAME_WORLD_FROM", "D:/UslessTrash/MultiMC/instances/PEPELAND 10 26.3/.minecraft/saves/New World"))
+WORLD_FROM = Path(os.environ.get("INGAME_WORLD_FROM", DEFAULT_MODS.parent / "saves" / "New World"))
 
 
 def harness_jar(java, cp):
@@ -39,19 +42,6 @@ def harness_jar(java, cp):
             z.write(f, f.relative_to(classes).as_posix())
         z.write(HERE / "fabric.mod.json", "fabric.mod.json")
     return jar
-
-
-def runtime_classpath(multimc):
-    libs = multimc / "libraries"
-    jars = []
-    for meta in (f"net.fabricmc.intermediary/{B.MC}.json", f"net.fabricmc.fabric-loader/{B.LOADER}.json", f"net.minecraft/{B.MC}.json"):
-        for lib in json.loads((multimc / "meta" / meta).read_text(encoding="utf-8")).get("libraries", []):
-            path = B.maven_path(libs, lib["name"])
-            if path.exists() and path not in jars:
-                jars.append(path)
-    jars.append(libs / f"net/fabricmc/fabric-loader/{B.LOADER}/fabric-loader-{B.LOADER}.jar")
-    jars.append(libs / f"com/mojang/minecraft/{B.MC}/minecraft-{B.MC}-client.jar")
-    return jars
 
 
 def prepare_game(mod_jar, harness, mods_from, stendhal):
@@ -84,24 +74,26 @@ def main():
     ap.add_argument("--stendhal-from", type=Path, default=DEFAULT_MODS)
     ap.add_argument("--no-stendhal", action="store_true")
     args = ap.parse_args()
-    multimc = Path(os.environ.get("MULTIMC_ROOT", "D:/UslessTrash/MultiMC"))
+    root = B.launcher_root()
     java = B.java_exe()
     jars = sorted(B.LIBS_OUT.glob(f"imaginebook-surpassed-fabric-*+{B.MC}.jar"))
     if not jars:
         sys.exit("run tools/build_local.py first")
-    harness = harness_jar(java, B.classpath(multimc))
+    harness = harness_jar(java, B.classpath(root))
     mods = prepare_game(jars[-1], harness, args.stendhal_from, not args.no_stendhal)
     print("mods:", ", ".join(mods))
-    asset_index = json.loads((multimc / f"meta/net.minecraft/{B.MC}.json").read_text(encoding="utf-8"))["assetIndex"]["id"]
+    modrinth = root / f"versions/{B.MC}-{B.LOADER}/{B.MC}-{B.LOADER}.json"
+    version_meta = modrinth if modrinth.exists() else root / f"meta/net.minecraft/{B.MC}.json"
+    asset_index = json.loads(version_meta.read_text(encoding="utf-8"))["assetIndex"]["id"]
     # Launch like MultiMC does: javaw.exe plus Mojang's HeapDumpPath marker, by which GPU drivers
     # recognise Minecraft and apply their game profile. Plain java.exe crashed natively on the AMD
     # Radeon 780M right after OpenGL initialisation.
     javaw = java.with_name("javaw.exe") if java.with_name("javaw.exe").exists() else java
     cmd = [str(javaw), "-XX:HeapDumpPath=MojangTricksIntelDriversForPerformance_javaw.exe_minecraft.exe.heapdump",
-           "-Xms512M", "-Xmx1536M", "-Duser.language=en", "-cp", os.pathsep.join(map(str, runtime_classpath(multimc))),
+           "-Xms512M", "-Xmx1536M", "-Duser.language=en", "-cp", os.pathsep.join(map(str, B.game_jars(root))),
            "net.fabricmc.loader.impl.launch.knot.KnotClient",
            "--username", "Tester", "--uuid", "00000000-0000-0000-0000-000000000001", "--accessToken", "0",
-           "--version", B.MC, "--gameDir", str(GAME), "--assetsDir", str(multimc / "assets"),
+           "--version", B.MC, "--gameDir", str(GAME), "--assetsDir", str(root / "assets"),
            "--assetIndex", str(asset_index), "--width", "1280", "--height", "720",
            "--quickPlaySingleplayer", "TestWorld"]
     log = GAME / "run.log"

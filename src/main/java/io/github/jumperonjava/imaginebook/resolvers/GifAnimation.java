@@ -68,7 +68,7 @@ public final class GifAnimation {
                 reader.setInput(in, false, false);
                 int count = reader.getNumImages(true);
                 if (count > maxFrames) {
-                    throw new DownloadManager.OversizeException("animation of " + count + " frames exceeds the " + maxFrames + " frame limit");
+                    throw DownloadManager.failed(DownloadError.Kind.OVERSIZE, "GIF " + count + " > " + maxFrames);
                 }
                 Node screen = reader.getStreamMetadata().getAsTree("javax_imageio_gif_stream_1.0");
                 int width = number(screen, "LogicalScreenDescriptor", "logicalScreenWidth");
@@ -78,7 +78,7 @@ public final class GifAnimation {
                     height = reader.getHeight(0);
                 }
                 if ((long) width * height > maxPixels) {
-                    throw new DownloadManager.OversizeException("animation of " + width + "x" + height + " pixels is too large");
+                    throw DownloadManager.failed(DownloadError.Kind.OVERSIZE, "GIF " + width + "x" + height);
                 }
                 var canvas = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
                 var frames = new ArrayList<Frame>();
@@ -96,8 +96,7 @@ public final class GifAnimation {
                     BufferedImage shown = DownloadManager.scaled(canvas, maxDimension);
                     if ((long) count * shown.getWidth() * shown.getHeight() > maxPixels) {
                         graphics.dispose();
-                        throw new DownloadManager.OversizeException("animation of " + count + " frames of "
-                                + shown.getWidth() + "x" + shown.getHeight() + " pixels is too large");
+                        throw DownloadManager.failed(DownloadError.Kind.OVERSIZE, "GIF " + count + " x " + shown.getWidth() + "x" + shown.getHeight());
                     }
                     frames.add(new Frame(delay <= 0 ? DEFAULT_DELAY_MILLIS : delay, DownloadManager.png(shown)));
                     if ("restoreToBackgroundColor".equals(disposal)) {

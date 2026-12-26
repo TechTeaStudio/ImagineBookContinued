@@ -35,7 +35,8 @@ import java.util.function.LongSupplier;
  *
  * <p>An address is absent until the page asks for it, then QUEUED, DOWNLOADING while a worker holds it,
  * and READY, FAILED or OVERSIZE when the worker is done. FAILED goes back to QUEUED when
- * {@link RetryPolicy} allows; OVERSIZE never does. READY means a complete file is in the cache.
+ * {@link RetryPolicy} allows, and with a fresh count when the page is opened again; OVERSIZE does so only
+ * when the settings change. READY means a complete file is in the cache.
  */
 public final class DownloadManager {
     public enum State {QUEUED, DOWNLOADING, READY, FAILED, OVERSIZE}
@@ -54,14 +55,18 @@ public final class DownloadManager {
         }
     }
 
-    static final class OversizeException extends IOException {
-        OversizeException(String message) {
-            super(message);
-        }
+    /** What the page can say about an address: {@code error} is null before the first failure, {@code retryInMillis} is -1 when no further attempt will come by itself. */
+    public record Status(State state, int failures, int maxAttempts, DownloadError error, long retryInMillis) {
+    }
+
+    static DownloadFailedException failed(DownloadError.Kind kind, String detail) {
+        return new DownloadFailedException(new DownloadError(kind, detail, NetworkRoutes.Route.DIRECT));
     }
 
     /** A queued download is dropped when no page has asked for it for this long: the book was closed. */
     static final long STALE_MILLIS = 5_000;
+    /** An open page asks on every frame; a longer silence means it was closed or turned and is now open again. */
+    static final long REOPENED_MILLIS = 1_000;
     /** A picture claiming more pixels than this is refused before it is decoded. */
     static final long MAX_SOURCE_PIXELS = 64_000_000;
 
@@ -72,6 +77,7 @@ public final class DownloadManager {
         int failures;
         long lastFailure;
         long lastRequested;
+        DownloadError error;
         /** Place in the queue while QUEUED, recency of use while READY. */
         long order;
     }
@@ -80,8 +86,8 @@ public final class DownloadManager {
     private final Path cacheDir;
     private final Fetcher fetcher;
     private final LongSupplier clock;
-    private final RetryPolicy retry;
-    private final Limits limits;
+    private volatile RetryPolicy retry;
+    private volatile Limits limits;
     private final Consumer<URI> evicted;
     private long counter;
 
@@ -93,6 +99,13 @@ public final class DownloadManager {
         this.retry = retry;
         this.limits = limits;
         this.evicted = evicted;
+    }
+
+    /** Takes new settings; whatever they may have broken before, a failed or refused picture, is tried again. */
+    public synchronized void configure(Limits limits, RetryPolicy retry) {
+        this.limits = limits;
+        this.retry = retry;
+        entries.values().removeIf(entry -> entry.state == State.FAILED || entry.state == State.OVERSIZE);
     }
 
     /** SHA-1 of the whole address, so a query string or a port gives another file. */
@@ -128,10 +141,13 @@ public final class DownloadManager {
             Entry fresh = new Entry();
             fresh.state = Files.exists(file(added)) ? State.READY : State.QUEUED;
             fresh.order = ++counter;
+            fresh.lastRequested = now;
             return fresh;
         });
+        boolean reopened = now - entry.lastRequested > REOPENED_MILLIS;
         entry.lastRequested = now;
-        if (entry.state == State.FAILED && retry.mayRetry(entry.failures, entry.lastFailure, now)) {
+        if (entry.state == State.FAILED && reopened) entry.failures = 0;
+        if (entry.state == State.FAILED && (reopened || mayRetry(entry, now))) {
             entry.state = State.QUEUED;
             entry.order = ++counter;
         }
@@ -142,9 +158,24 @@ public final class DownloadManager {
         return entry.state;
     }
 
-    public synchronized int failures(URI uri) {
+    private boolean mayRetry(Entry entry, long now) {
+        return !permanent(entry) && retry.mayRetry(entry.failures, entry.lastFailure, now);
+    }
+
+    private static boolean permanent(Entry entry) {
+        return entry.error != null && entry.error.permanent();
+    }
+
+    public synchronized Status status(URI uri) {
         Entry entry = entries.get(uri);
-        return entry == null ? 0 : entry.failures;
+        if (entry == null) return new Status(State.QUEUED, 0, retry.maxAttempts(), null, 0);
+        long wait = 0;
+        if (entry.state == State.OVERSIZE || entry.state == State.FAILED && (permanent(entry) || entry.failures >= retry.maxAttempts())) {
+            wait = -1;
+        } else if (entry.state == State.FAILED) {
+            wait = Math.max(0, entry.lastFailure + retry.delayAfter(entry.failures) - clock.getAsLong());
+        }
+        return new Status(entry.state, entry.failures, retry.maxAttempts(), entry.error, wait);
     }
 
     /** The next address for a worker, now DOWNLOADING, or null when nothing waits or the limit is reached. */
@@ -176,7 +207,8 @@ public final class DownloadManager {
     /** Runs on a worker for an address handed out by {@link #take}; the address stays DOWNLOADING until this returns. */
     public void download(URI uri) {
         Path part = cacheDir.resolve(key(uri) + ".part");
-        State result;
+        State result = State.READY;
+        DownloadError error = null;
         try {
             byte[] bytes = fetch(uri);
             // A page instead of a picture (a clovi.ru post, an Imgur page): follow its preview picture,
@@ -191,13 +223,10 @@ public final class DownloadManager {
             Files.createDirectories(cacheDir);
             Files.write(part, cached);
             Files.move(part, newFile(uri), StandardCopyOption.ATOMIC_MOVE);
-            result = State.READY;
-        } catch (OversizeException e) {
-            LOGGER.warn("Image refused ({}): {}", uri, e.getMessage());
-            result = State.OVERSIZE;
         } catch (Throwable e) {
-            LOGGER.warn("Image download failed ({}): {}", uri, e.toString());
-            result = State.FAILED;
+            error = DownloadError.of(e, NetworkRoutes.Route.DIRECT);
+            result = error.kind() == DownloadError.Kind.OVERSIZE ? State.OVERSIZE : State.FAILED;
+            LOGGER.warn("Image download failed ({}): {}", uri, error.describe());
         }
         if (result != State.READY) {
             try {
@@ -206,11 +235,12 @@ public final class DownloadManager {
                 LOGGER.error("Failed to clean up incomplete file: {}", part);
             }
         }
-        finish(uri, result);
+        finish(uri, result, error);
     }
 
-    private synchronized void finish(URI uri, State result) {
+    private synchronized void finish(URI uri, State result, DownloadError error) {
         Entry entry = entries.get(uri);
+        entry.error = error;
         if (result == State.FAILED) {
             entry.failures++;
             entry.lastFailure = clock.getAsLong();
@@ -230,6 +260,7 @@ public final class DownloadManager {
         }
         entry.failures++;
         entry.lastFailure = clock.getAsLong();
+        entry.error = new DownloadError(DownloadError.Kind.BROKEN, "", NetworkRoutes.Route.DIRECT);
         entry.state = State.FAILED;
     }
 
@@ -258,7 +289,7 @@ public final class DownloadManager {
         Response response = fetcher.fetch(uri);
         try (InputStream in = response.body()) {
             if (response.contentLength() > max) {
-                throw new OversizeException("declared size " + response.contentLength() + " exceeds the " + max + " byte limit");
+                throw failed(DownloadError.Kind.OVERSIZE, megabytes(max));
             }
             var out = new ByteArrayOutputStream();
             byte[] buffer = new byte[8192];
@@ -266,14 +297,18 @@ public final class DownloadManager {
             int read;
             while ((read = in.read(buffer)) != -1) {
                 total += read;
-                if (total > max) throw new OversizeException("size exceeds the " + max + " byte limit");
+                if (total > max) throw failed(DownloadError.Kind.OVERSIZE, megabytes(max));
                 out.write(buffer, 0, read);
             }
             if (total < response.contentLength()) {
-                throw new IOException("incomplete: " + total + " of " + response.contentLength() + " bytes");
+                throw failed(DownloadError.Kind.BROKEN, total + " / " + response.contentLength());
             }
             return out.toByteArray();
         }
+    }
+
+    private static String megabytes(long bytes) {
+        return bytes >= 1024 * 1024 ? bytes / (1024 * 1024) + " MB" : Math.max(1, bytes / 1024) + " KB";
     }
 
     /** The picture as PNG, its longest side at most {@code maxDimension}. Its size is read before any pixel. */
@@ -281,14 +316,14 @@ public final class DownloadManager {
         BufferedImage image;
         try (ImageInputStream in = ImageIO.createImageInputStream(new ByteArrayInputStream(bytes))) {
             Iterator<ImageReader> readers = ImageIO.getImageReaders(in);
-            if (!readers.hasNext()) throw new IOException("The input stream does not contain a valid image.");
+            if (!readers.hasNext()) throw failed(DownloadError.Kind.NOT_IMAGE, "");
             ImageReader reader = readers.next();
             try {
                 reader.setInput(in, true, true);
                 int width = reader.getWidth(0);
                 int height = reader.getHeight(0);
                 if ((long) width * height > MAX_SOURCE_PIXELS) {
-                    throw new OversizeException("picture of " + width + "x" + height + " pixels is too large");
+                    throw failed(DownloadError.Kind.OVERSIZE, width + "x" + height);
                 }
                 ImageReadParam param = reader.getDefaultReadParam();
                 int step = Math.max(1, Math.max(width, height) / maxDimension);

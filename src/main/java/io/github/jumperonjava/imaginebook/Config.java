@@ -2,6 +2,10 @@ package io.github.jumperonjava.imaginebook;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import io.github.jumperonjava.imaginebook.resolvers.DownloadManager;
+import io.github.jumperonjava.imaginebook.resolvers.HttpFetcher;
+import io.github.jumperonjava.imaginebook.resolvers.NetworkRoutes;
+import io.github.jumperonjava.imaginebook.resolvers.RetryPolicy;
 import io.github.jumperonjava.imaginebook.util.FileReadWrite;
 import org.slf4j.LoggerFactory;
 
@@ -26,7 +30,8 @@ public class Config {
         cached = data;
     }
 
-    private Data cached;
+    // Read by the download threads too.
+    private volatile Data cached;
 
     /** The settings, read from the file once; the editor asks on every drag step. */
     public Data data() {
@@ -40,6 +45,16 @@ public class Config {
         public boolean hideLinks = false;
         /** Write every picture as a tag with its plain web address, which the original ImagineBook and other forks read (util.ImageWriter). Off by default. */
         public boolean compatLinks = false;
+        /** How pictures are fetched: AUTO (the system's proxy, then directly), DIRECT, HTTP or SOCKS (the proxy below). */
+        public NetworkRoutes.Mode proxyMode = NetworkRoutes.Mode.AUTO;
+        public String proxyHost = "";
+        public int proxyPort = 0;
+        public int connectTimeoutSeconds = 10;
+        public int readTimeoutSeconds = 15;
+        /** Attempts while a page stays open; opening it again starts the count anew. */
+        public int retryAttempts = 5;
+        /** The wait after the first failure; it doubles with each one, up to a minute. */
+        public int retryDelaySeconds = 3;
         /** Pictures downloaded at the same time. */
         public int maxConcurrentDownloads = 3;
         /** Downloaded pictures kept loaded as textures; the least recently shown one is unloaded first. */
@@ -51,11 +66,29 @@ public class Config {
         /** Most frames of an animated GIF; a longer one shows the size error picture. */
         public int maxGifFrames = 240;
 
+        public HttpFetcher.Settings network() {
+            return new HttpFetcher.Settings(proxyMode, proxyHost, proxyPort, Math.max(1, connectTimeoutSeconds) * 1000,
+                    Math.max(1, readTimeoutSeconds) * 1000);
+        }
+
+        public RetryPolicy retry() {
+            return new RetryPolicy(Math.max(1, retryAttempts), Math.max(1, retryDelaySeconds) * 1000L);
+        }
+
+        public DownloadManager.Limits limits() {
+            return new DownloadManager.Limits(Math.max(1, maxConcurrentDownloads), Math.max(1, maxCachedImages),
+                    maxDownloadBytes, Math.max(1, maxImageDimension), Math.max(1, maxGifFrames));
+        }
+
         /** The settings in the file, or the defaults when it is missing, unreadable or not valid JSON. */
         public static Data load(Path file) {
             try {
                 var data = new Gson().fromJson(FileReadWrite.read(file), Data.class);
-                return data == null ? new Data() : data;
+                if (data == null) return new Data();
+                // Gson leaves null for a mode it does not know and for an explicit null.
+                if (data.proxyMode == null) data.proxyMode = NetworkRoutes.Mode.AUTO;
+                if (data.proxyHost == null) data.proxyHost = "";
+                return data;
             } catch (RuntimeException e) {
                 LoggerFactory.getLogger("ImagineBook").warn("Could not read {}, using the default settings: {}", file, e.toString());
                 return new Data();

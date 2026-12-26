@@ -5,6 +5,7 @@ import io.github.jumperonjava.imaginebook.Imaginebook;
 import io.github.jumperonjava.imaginebook.image.AnimatedImage;
 import io.github.jumperonjava.imaginebook.image.BookDrawable;
 import io.github.jumperonjava.imaginebook.image.Image;
+import io.github.jumperonjava.imaginebook.image.StatusDrawable;
 import net.minecraft.client.Minecraft;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.renderer.texture.DynamicTexture;
@@ -37,29 +38,48 @@ public class AsyncImageDownloader {
     //https://www.reddit.com/r/java/comments/qi8yu8/hint_to_myself_and_other_poor_souls_dont_use/
     public Map<String, BookDrawable> downloadedImages = new HashMap<>();
 
-    // A hanging host used to block every later image forever: openStream() has no timeout.
-    static final int CONNECT_TIMEOUT_MS = 10_000;
-    static final int READ_TIMEOUT_MS = 15_000;
-    static final String USER_AGENT = "ImagineBook-Surpassed (Minecraft client mod)";
-
     private DownloadManager manager;
+    private int workers;
 
     /** Built on the first request, not with the class: the settings file is read here. */
     private DownloadManager manager() {
         if (manager == null) {
             var config = Config.INSTANCE.data();
-            var limits = new DownloadManager.Limits(Math.max(1, config.maxConcurrentDownloads), Math.max(1, config.maxCachedImages),
-                    config.maxDownloadBytes, Math.max(1, config.maxImageDimension), Math.max(1, config.maxGifFrames));
-            var created = new DownloadManager(Imaginebook.getCachePath(), AsyncImageDownloader::open, System::currentTimeMillis,
-                    RetryPolicy.DEFAULT, limits, this::unload);
-            for (int i = 0; i < limits.maxConcurrentDownloads(); i++) {
-                Thread worker = new Thread(() -> downloadThread(created), "ImagineBook image downloader " + (i + 1));
-                worker.setDaemon(true);
-                worker.start();
-            }
-            manager = created;
+            var fetcher = new HttpFetcher(() -> Config.INSTANCE.data().network(), SystemProxy::find);
+            manager = new DownloadManager(Imaginebook.getCachePath(), fetcher, System::currentTimeMillis,
+                    config.retry(), config.limits(), this::unload);
+            startWorkers();
         }
         return manager;
+    }
+
+    /** One thread per allowed download; the manager keeps the ones too many idle after the limit is lowered. */
+    private void startWorkers() {
+        DownloadManager served = manager;
+        for (; workers < Config.INSTANCE.data().limits().maxConcurrentDownloads(); workers++) {
+            Thread worker = new Thread(() -> downloadThread(served), "ImagineBook image downloader " + (workers + 1));
+            worker.setDaemon(true);
+            worker.start();
+        }
+    }
+
+    /** After the settings changed: they apply at once, and every picture that failed is tried again. */
+    public void applySettings() {
+        if (manager == null) return;
+        var config = Config.INSTANCE.data();
+        manager.configure(config.limits(), config.retry());
+        startWorkers();
+    }
+
+    /** Downloading, failed, refused or a bad link: something stands in for the picture. */
+    public static boolean isPlaceholder(BookDrawable drawable) {
+        return drawable instanceof StatusDrawable || drawable == ERROR_IMAGE || drawable == DOWNLOADING_IMAGE
+                || drawable == SIZE_ERROR || drawable == URI_INVALID_ERROR;
+    }
+
+    private static BookDrawable badLink(String link) {
+        var error = new DownloadError(DownloadError.Kind.BAD_LINK, link, NetworkRoutes.Route.DIRECT);
+        return new StatusDrawable(new DownloadManager.Status(DownloadManager.State.FAILED, 1, 1, error, -1), URI_INVALID_ERROR);
     }
 
     private static Identifier identifier(URI uri) {
@@ -118,10 +138,8 @@ public class AsyncImageDownloader {
         URI URI = null;
         try {
             URI = new URL(URIStr).toURI();
-        } catch (MalformedURLException e) {
-            return URI_INVALID_ERROR;
-        } catch (URISyntaxException e) {
-            return URI_INVALID_ERROR;
+        } catch (MalformedURLException | URISyntaxException e) {
+            return badLink(URIStr);
         }
 
         var manager = manager();
@@ -139,22 +157,11 @@ public class AsyncImageDownloader {
                     downloadedImages.put(URI.toString(), image);
                 }
                 return image;
-            case OVERSIZE:
-                return SIZE_ERROR;
-            case FAILED:
-                return ERROR_IMAGE;
             default:
-                return manager.failures(URI) > 0 ? ERROR_IMAGE : DOWNLOADING_IMAGE;
+                var status = manager.status(URI);
+                if (status.failures() == 0 && status.state() != DownloadManager.State.OVERSIZE) return DOWNLOADING_IMAGE;
+                return new StatusDrawable(status, status.state() == DownloadManager.State.OVERSIZE ? SIZE_ERROR : ERROR_IMAGE);
         }
-    }
-
-    static DownloadManager.Response open(URI uri) throws IOException {
-        var connection = uri.toURL().openConnection();
-        connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
-        connection.setReadTimeout(READ_TIMEOUT_MS);
-        connection.setRequestProperty("User-Agent", USER_AGENT);
-        InputStream body = connection.getInputStream();
-        return new DownloadManager.Response(connection.getContentLengthLong(), body);
     }
 
     public static BookDrawable register(InputStream texture, Identifier identifier) {

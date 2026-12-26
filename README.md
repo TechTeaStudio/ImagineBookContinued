@@ -16,7 +16,9 @@ ImagineBook Surpassed (formerly ImagineBook Continued) is Tech Tea Studio's main
 - Pasting long text into the book fills the next pages within the vanilla page and book limits.
 - A chat command fills pages without the editor: hold a book and quill and type `/imaginebook page <page> <link> [x y width% height% [rotation]]` (or `/ibook`). It runs only on your client and saves the book like the editor does, so a mod that pastes chat lines (Tupenter) can fill many pages in one paste. `/imaginebook pages <x> <y> <width%> <height%> <link> [link ...]` puts one picture on each page from the first, all in one edit: use it for several pages, since servers may drop edits that follow each other closely.
 - Works inside **Scribble**'s book editor and reader too (optional, Scribble is not required).
-- Downloads are bounded: a limit on how many pictures load at once and how many stay loaded, big photos shrunk before caching, timeouts and backoff, and oversize or broken links refused instead of retried forever. The limits live in the config file.
+- Downloads are bounded: a limit on how many pictures load at once and how many stay loaded, big photos shrunk before caching, timeouts and backoff, and oversize or broken links refused instead of retried forever.
+- A picture that did not load says why on the page itself (connection refused, no answer, 404, proxy off, deleted from Imgur, too large) and counts down to the next attempt; opening the book again starts the attempts anew.
+- Settings screen in **Mod Menu** (optional): proxy (the system's by default, none, or your own HTTP or SOCKS), time limits, attempts, download limits and a connection check. Without Mod Menu the same settings are in `config/imaginebook.json`.
 
 ## What changed in this fork
 
@@ -30,7 +32,7 @@ Requires Java 25.
 ./gradlew build
 ```
 
-The jar and its sources jar land in `build/libs/`. Without Gradle (no 500 MB first download), from an installed MultiMC copy of Minecraft 26.3:
+The jar and its sources jar land in `build/libs/`. Without Gradle (no 500 MB first download), from the copy of Minecraft 26.3 that MultiMC or the Modrinth App already downloaded:
 
 ```bash
 python tools/build_local.py --test

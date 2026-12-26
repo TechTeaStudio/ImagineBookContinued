@@ -2,6 +2,14 @@
 
 ImagineBook Surpassed (named ImagineBook Continued before 1.5.0.1) is a fork of [ImagineBook](https://github.com/JumperOnJava/ImagineBook) by JavaJumper and Riflusso, built on the Minecraft 26.x port by [Bratik17078](https://github.com/Bratik17078/ImagineBook). Newest version first; every heading is the content of `VERSION` at release.
 
+## 1.9.0.0
+
+- New settings screen, opened from Mod Menu (optional; without it the same settings are in `config/imaginebook.json`): proxy, how long to wait for the site, how many attempts and with what pauses, how many pictures download at once, the largest file, and the "Compatible" and "Hide link" switches. A button checks the connection to Imgur with the values on the screen, before they are saved. Changes apply at once, without a restart.
+- Proxy support. By default ("Automatic") the mod now uses the proxy set in the system, as browsers do, so it works behind VPN clients that only set a system proxy; if that proxy does not answer or the site turns it away, the picture is fetched directly. You can also switch the proxy off, or give your own HTTP or SOCKS proxy, which is then never bypassed.
+- A picture that did not load now says why, right on the page: the site refused the connection, did not answer in time, was not found by DNS, answered 403, 404 or 429, the proxy is off, the picture was deleted from Imgur, the link leads to a page, the file is too large, and so on, with the way it was tried and a countdown to the next attempt. Where the text does not fit, it is shown under the mouse.
+- Opening the book again gives a failed picture new attempts. Before, three failures left the page empty until the game was restarted, even when the site was back.
+- Attempts come sooner: 3, 6, 12 and 24 seconds after a failure instead of 30 and 60. What cannot change by itself, such as a missing picture, is not asked for again while the page stays open.
+
 ## 1.8.0.1
 
 - Test: every page `/ibook pages` writes in compatible mode is read by TheEvilM's 26.3 port (upstream 26.3-port) as the same link, place and size. No code change.

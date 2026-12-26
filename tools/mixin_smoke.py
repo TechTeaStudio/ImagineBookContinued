@@ -21,7 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_local as B  # noqa: E402
-from ingame_test.run import DEFAULT_MODS, runtime_classpath  # noqa: E402
+from ingame_test.run import DEFAULT_MODS  # noqa: E402
 
 GAME = B.ROOT / "build" / "mixin-smoke"
 
@@ -44,13 +44,13 @@ def main():
     ap.add_argument("--no-stendhal", action="store_true")
     ap.add_argument("--scribble", action="store_true")
     args = ap.parse_args()
-    multimc = Path(os.environ.get("MULTIMC_ROOT", "D:/UslessTrash/MultiMC"))
+    root = B.launcher_root()
     java = B.java_exe()
     jars = sorted(B.LIBS_OUT.glob(f"imaginebook-surpassed-fabric-*+{B.MC}.jar"))
     jars = [j for j in jars if not j.name.endswith("-sources.jar")]
     if not jars:
         sys.exit("run tools/build_local.py first")
-    smoke = smoke_jar(java, B.classpath(multimc))
+    smoke = smoke_jar(java, B.classpath(root))
     shutil.rmtree(GAME, ignore_errors=True)
     mods = GAME / "mods"
     mods.mkdir(parents=True)
@@ -64,7 +64,7 @@ def main():
         shutil.copy(found[-1], mods)
     print("mods:", ", ".join(sorted(p.name for p in mods.iterdir())))
     cmd = [str(java), f"-Dfabric.addMods={smoke}", "-Dmixin.debug.countInjections=true",
-           "-cp", os.pathsep.join(map(str, runtime_classpath(multimc))),
+           "-cp", os.pathsep.join(map(str, B.game_jars(root))),
            "net.fabricmc.loader.impl.launch.knot.KnotClient", "--version", B.MC, "--gameDir", str(GAME),
            "--accessToken", "0"]
     proc = subprocess.run(cmd, cwd=GAME, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)

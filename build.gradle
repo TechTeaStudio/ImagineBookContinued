@@ -31,6 +31,8 @@ dependencies {
     // Optional at runtime: the mixins in mixin/scribble are @Pseudo and apply only next to Scribble.
     compileOnly 'maven.modrinth:scribble:2.1.0+mc26.3'
     testImplementation 'maven.modrinth:scribble:2.1.0+mc26.3'
+    // Optional at runtime: only Mod Menu loads platform/ModMenuEntrypoint, the way to the settings screen.
+    compileOnly 'maven.modrinth:modmenu:21.0.0'
     implementation 'org.sejda.imageio:webp-imageio:0.1.6'
     include 'org.sejda.imageio:webp-imageio:0.1.6'
 

@@ -231,14 +231,14 @@ class GifAnimationTest {
     @Test
     void moreFramesThanTheBudgetIsOversize() throws IOException {
         byte[] three = gif(full(4, 4, RED), full(4, 4, BLUE), full(4, 4, GREEN));
-        assertThrows(DownloadManager.OversizeException.class, () -> GifAnimation.decode(three, 1024, 2, PIXELS));
+        assertEquals(DownloadError.Kind.OVERSIZE, assertThrows(DownloadFailedException.class, () -> GifAnimation.decode(three, 1024, 2, PIXELS)).error().kind());
         assertEquals(3, GifAnimation.decode(three, 1024, 3, PIXELS).size());
     }
 
     @Test
     void moreDecodedPixelsThanTheBudgetIsOversize() throws IOException {
         byte[] three = gif(full(10, 10, RED), full(10, 10, BLUE), full(10, 10, GREEN));
-        assertThrows(DownloadManager.OversizeException.class, () -> GifAnimation.decode(three, 1024, 240, 299));
+        assertEquals(DownloadError.Kind.OVERSIZE, assertThrows(DownloadFailedException.class, () -> GifAnimation.decode(three, 1024, 240, 299)).error().kind());
         assertEquals(3, GifAnimation.decode(three, 1024, 240, 300).size());
         assertEquals(3, GifAnimation.decode(three, 5, 240, 100).size(), "the budget counts the scaled frames");
     }

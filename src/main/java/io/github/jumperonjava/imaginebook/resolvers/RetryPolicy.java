@@ -1,18 +1,20 @@
 package io.github.jumperonjava.imaginebook.resolvers;
 
 /**
- * When a failed image download may be tried again.
+ * When a failed image download may be tried again while its page stays open.
  *
- * <p>Before this, a failed URL was queued again on the very next frame the book was drawn, so a dead
- * link was downloaded over and over for as long as the page stayed open. Now each failure waits
- * {@code baseDelayMillis * failures} and the URL is given up after {@code maxAttempts} failures
- * (until the game restarts).
+ * <p>The wait doubles with every failure, from {@code baseDelayMillis} up to a minute, and after
+ * {@code maxAttempts} failures the address is left alone. That is not the end of it: opening the page
+ * again starts the count anew ({@link DownloadManager#request}).
  */
 public record RetryPolicy(int maxAttempts, long baseDelayMillis) {
-    public static final RetryPolicy DEFAULT = new RetryPolicy(3, 30_000);
+    public static final RetryPolicy DEFAULT = new RetryPolicy(5, 3_000);
+    static final long LONGEST_DELAY_MILLIS = 60_000;
 
     public long delayAfter(int failures) {
-        return baseDelayMillis * failures;
+        long delay = baseDelayMillis;
+        for (int i = 1; i < failures && delay < LONGEST_DELAY_MILLIS; i++) delay *= 2;
+        return Math.min(delay, LONGEST_DELAY_MILLIS);
     }
 
     public boolean mayRetry(int failures, long lastFailureMillis, long nowMillis) {

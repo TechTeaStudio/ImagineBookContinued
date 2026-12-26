@@ -217,10 +217,7 @@ public abstract class ScribbleBookEditScreenMixin extends ScribbleBookScreen<Sty
         }
         var drawable = image.getImage();
         // A placeholder (downloading, failed, too big, bad link) is not the picture yet: keep waiting.
-        if (drawable == AsyncImageDownloader.ERROR_IMAGE || drawable == AsyncImageDownloader.DOWNLOADING_IMAGE
-                || drawable == AsyncImageDownloader.SIZE_ERROR || drawable == AsyncImageDownloader.URI_INVALID_ERROR) {
-            return;
-        }
+        if (AsyncImageDownloader.isPlaceholder(drawable)) return;
         int index = imaginebook$fitImage;
         imaginebook$fitImage = -1;
         float fraction = ImageFit.percent(drawable.getSize().getWidth(), drawable.getSize().getHeight()) / 100f;

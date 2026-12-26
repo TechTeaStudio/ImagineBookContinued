@@ -63,6 +63,7 @@ public class ImageData {
         var size = image.getSize();
         var w = renderWidth();
         var h = renderHeight();
+        if (image instanceof StatusDrawable status && status.renderBox(context, bookX + x(), bookY + y(), w, h)) return;
         VersionFunctions.pushMatrix(context);
 
         VersionFunctions.translate2D(context, bookX + x(), bookY + y());

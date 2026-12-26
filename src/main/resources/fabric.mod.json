@@ -10,8 +10,11 @@
   "license": "LGPL-3.0-only",
   "icon": "assets/imaginebook/icon.png",
   "environment": "client",
-  "entrypoints": { "client": ["io.github.jumperonjava.imaginebook.platform.PlatformEntrypoint"] },
+  "entrypoints": {
+    "client": ["io.github.jumperonjava.imaginebook.platform.PlatformEntrypoint"],
+    "modmenu": ["io.github.jumperonjava.imaginebook.platform.ModMenuEntrypoint"]
+  },
   "mixins": ["imaginebook.mixins.json"],
   "depends": { "fabricloader": ">=0.20.1", "fabric-api": "*", "minecraft": "${minecraft}", "java": ">=25" },
-  "suggests": { "stendhal": "*", "scribble": "*" }
+  "suggests": { "stendhal": "*", "scribble": "*", "modmenu": "*" }
 }

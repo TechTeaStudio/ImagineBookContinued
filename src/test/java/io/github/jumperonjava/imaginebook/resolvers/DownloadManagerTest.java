@@ -44,11 +44,13 @@ class DownloadManagerTest {
     private long now = 1_000_000;
     private final Map<URI, Response> responses = new HashMap<>();
     private final Map<URI, Integer> fetches = new HashMap<>();
+    private final Map<URI, DownloadError> errors = new HashMap<>();
     private final List<URI> evicted = new ArrayList<>();
 
     private Response fetch(URI uri) throws IOException {
         fetches.merge(uri, 1, Integer::sum);
         Response response = responses.get(uri);
+        if (errors.containsKey(uri)) throw new DownloadFailedException(errors.get(uri));
         if (response == null) throw new IOException("dead host");
         return response;
     }
@@ -58,7 +60,11 @@ class DownloadManagerTest {
     }
 
     private DownloadManager manager(Limits limits) {
-        return new DownloadManager(cache, this::fetch, () -> now, RetryPolicy.DEFAULT, limits, evicted::add);
+        return manager(limits, RetryPolicy.DEFAULT);
+    }
+
+    private DownloadManager manager(Limits limits, RetryPolicy retry) {
+        return new DownloadManager(cache, this::fetch, () -> now, retry, limits, evicted::add);
     }
 
     private static byte[] png(int width, int height) throws IOException {
@@ -130,34 +136,91 @@ class DownloadManagerTest {
         assertEquals(State.OVERSIZE, manager.request(A));
     }
 
+    /** The page is on the screen for this long: it asks for its picture on every frame, here ten a second. */
+    private State watch(DownloadManager manager, URI uri, long millis) {
+        State state = manager.request(uri);
+        for (long shown = 0; shown < millis; shown += 100) {
+            now += 100;
+            state = manager.request(uri);
+        }
+        return state;
+    }
+
+    private void failAgain(DownloadManager manager, URI uri) {
+        assertEquals(uri, manager.take());
+        manager.download(uri);
+    }
+
     @Test
-    void aFailedPictureRetriesAfter30sThen60sThenStops() {
+    void aFailedPictureIsTriedAgainWhileThePageIsOpenThenLeftAlone() {
+        var manager = manager(LIMITS, new RetryPolicy(3, 3 * SECOND));
+        load(manager, A);
+        assertEquals(State.FAILED, watch(manager, A, 2900));
+        assertEquals(State.QUEUED, watch(manager, A, 100));
+        failAgain(manager, A);
+        assertEquals(State.FAILED, watch(manager, A, 5900));
+        assertEquals(State.QUEUED, watch(manager, A, 100));
+        failAgain(manager, A);
+        assertEquals(State.FAILED, watch(manager, A, 600 * SECOND));
+        assertNull(manager.take());
+        assertEquals(3, fetches(A));
+    }
+
+    @Test
+    void openingTheBookAgainGivesAFailedPictureNewAttempts() throws IOException {
+        var manager = manager(LIMITS, new RetryPolicy(1, 3 * SECOND));
+        load(manager, A);
+        assertEquals(State.FAILED, watch(manager, A, 60 * SECOND));
+        now += 2 * SECOND;                                       // the book is closed, nobody asks
+        assertEquals(State.QUEUED, manager.request(A));
+        assertEquals(0, manager.status(A).failures());
+        serve(A, png(4, 4));
+        failAgain(manager, A);
+        assertEquals(State.READY, manager.request(A));
+    }
+
+    @Test
+    void newSettingsGiveEveryFailedPictureNewAttempts() {
+        var manager = manager(LIMITS, new RetryPolicy(1, 3 * SECOND));
+        load(manager, A);
+        manager.request(B);
+        manager.configure(LIMITS, new RetryPolicy(7, SECOND));
+        assertEquals(State.QUEUED, manager.request(A));
+        assertEquals(7, manager.status(A).maxAttempts());
+    }
+
+    @Test
+    void aFailureThatCannotChangeIsNotRepeatedWhileThePageIsOpen() {
+        errors.put(A, DownloadError.http(404, NetworkRoutes.Route.DIRECT));
         var manager = manager(LIMITS);
         load(manager, A);
-        assertEquals(State.FAILED, manager.request(A));
+        assertEquals(State.FAILED, watch(manager, A, 600 * SECOND));
+        assertEquals(1, fetches(A));
+        assertEquals(-1, manager.status(A).retryInMillis());
+    }
 
-        now += 29 * SECOND;
-        assertEquals(State.FAILED, manager.request(A));
-        assertNull(manager.take());
-        now += SECOND;
-        assertEquals(State.QUEUED, manager.request(A));
-        assertEquals(A, manager.take());
-        manager.download(A);
-        assertEquals(2, fetches(A));
+    @Test
+    void theStatusSaysWhatFailedAndWhenTheNextAttemptIs() {
+        errors.put(A, new DownloadError(DownloadError.Kind.REFUSED, "Connection refused", NetworkRoutes.Route.DIRECT));
+        var manager = manager(LIMITS, new RetryPolicy(5, 3 * SECOND));
+        load(manager, A);
+        watch(manager, A, SECOND);
+        var status = manager.status(A);
+        assertEquals(DownloadError.Kind.REFUSED, status.error().kind());
+        assertEquals(1, status.failures());
+        assertEquals(5, status.maxAttempts());
+        assertEquals(2 * SECOND, status.retryInMillis());
+    }
 
-        now += 59 * SECOND;
-        assertEquals(State.FAILED, manager.request(A));
-        now += SECOND;
-        assertEquals(State.QUEUED, manager.request(A));
-        assertEquals(A, manager.take());
-        manager.download(A);
-        assertEquals(3, fetches(A));
-
-        now += 24 * 60 * 60 * SECOND;
-        assertEquals(State.FAILED, manager.request(A));
-        assertNull(manager.take());
-        assertEquals(3, fetches(A));
-        assertEquals(3, manager.failures(A));
+    @Test
+    void aPageWithoutAPictureAndATooLargeFileAreNamed() {
+        var manager = manager(new Limits(3, 256, 100, 1024));
+        serve(A, "<html>no picture</html>".getBytes(StandardCharsets.UTF_8));
+        load(manager, A);
+        assertEquals(DownloadError.Kind.NOT_IMAGE, manager.status(A).error().kind());
+        serve(B, new byte[101]);
+        load(manager, B);
+        assertEquals(DownloadError.Kind.OVERSIZE, manager.status(B).error().kind());
     }
 
     @Test
