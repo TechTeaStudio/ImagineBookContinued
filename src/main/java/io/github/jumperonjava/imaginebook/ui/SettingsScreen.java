@@ -37,7 +37,7 @@ import java.util.function.IntFunction;
 public final class SettingsScreen extends Screen {
     /** Always there and tiny; what Imgur shows for a deleted picture. */
     private static final URI CHECKED = URI.create("https://i.imgur.com/removed.png");
-    private static final int COLUMN = 152, GAP = 6, WIDTH = 2 * COLUMN + GAP, ROW = 20, STEP = 23;
+    private static final int COLUMN = 152, GAP = 6, WIDTH = 2 * COLUMN + GAP, ROW = 20, STEP = 22, ROWS = 8;
     private static final int MUTED = 0xFFB0B0B0, GOOD = 0xFF7FE08A, BAD = 0xFFFF9C82;
 
     private final Screen parent;
@@ -72,13 +72,14 @@ public final class SettingsScreen extends Screen {
         to.maxDownloadBytes = from.maxDownloadBytes;
         to.compatLinks = from.compatLinks;
         to.hideLinks = from.hideLinks;
+        to.moveControls = from.moveControls;
     }
 
     @Override
     protected void init() {
         int left = (width - WIDTH) / 2, right = left + COLUMN + GAP;
-        // Seven rows of controls, two lines for the check's answer and the closing buttons.
-        top = Math.max(18, (height - (7 * STEP + 22 + ROW)) / 2);
+        // The rows of controls, two lines for the check's answer and the closing buttons; 240 is the lowest screen.
+        top = Math.max(16, (height - (ROWS * STEP + 22 + ROW)) / 2);
         int y = top;
         addRenderableWidget(CycleButton.builder(SettingsScreen::modeName, draft.proxyMode).withValues(Mode.values())
                 .withTooltip(mode -> Tooltip.create(Component.translatable("imaginebook.settings.proxy." + key(mode) + ".tooltip")))
@@ -121,6 +122,10 @@ public final class SettingsScreen extends Screen {
                 .withTooltip(on -> ControlButton.tooltip("imaginebook.gui.hide.tooltip"))
                 .create(right, y, COLUMN, ROW, Component.translatable("imaginebook.settings.hide"), (button, on) -> draft.hideLinks = on));
         y += STEP;
+        addRenderableWidget(CycleButton.builder(SettingsScreen::controlsPlace, draft.moveControls).withValues(true, false)
+                .withTooltip(move -> ControlButton.tooltip("imaginebook.settings.controls." + place(move) + ".tooltip"))
+                .create(left, y, WIDTH, ROW, Component.translatable("imaginebook.settings.controls"), (button, move) -> draft.moveControls = move));
+        y += STEP;
         check = addRenderableWidget(Button.builder(Component.translatable("imaginebook.settings.check"), button -> check())
                 .bounds(left, y, WIDTH, ROW).tooltip(ControlButton.tooltip("imaginebook.settings.check.tooltip")).build());
         y += STEP + 22;
@@ -148,6 +153,14 @@ public final class SettingsScreen extends Screen {
 
     private static Component modeName(Mode mode) {
         return Component.translatable("imaginebook.settings.proxy." + key(mode));
+    }
+
+    private static String place(boolean move) {
+        return move ? "aside" : "vanilla";
+    }
+
+    private static Component controlsPlace(boolean move) {
+        return Component.translatable("imaginebook.settings.controls." + place(move));
     }
 
     private boolean ownProxy() {
@@ -233,7 +246,7 @@ public final class SettingsScreen extends Screen {
                             .orElseGet(() -> Component.translatable("imaginebook.settings.now.none"));
             context.centeredText(font, now, width / 2, top + STEP + 6, MUTED);
         }
-        int y = top + 7 * STEP;
+        int y = top + ROWS * STEP;
         for (var line : font.split(result, WIDTH).stream().limit(2).toList()) {
             context.centeredText(font, line, width / 2, y, resultColor);
             y += font.lineHeight + 1;

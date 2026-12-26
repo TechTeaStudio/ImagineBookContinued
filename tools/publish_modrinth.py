@@ -54,7 +54,7 @@ def changelog_section(text, version):
     return body
 
 
-FORK_VERSION = re.compile(r"^\d\.\d\.\d\.\d$")
+FORK_VERSION = re.compile(r"^\d+\.\d+\.\d+\.\d+$")
 
 
 def changelog_since(text, version, published):

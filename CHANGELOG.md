@@ -2,6 +2,10 @@
 
 ImagineBook Surpassed (named ImagineBook Continued before 1.5.0.1) is a fork of [ImagineBook](https://github.com/JumperOnJava/ImagineBook) by JavaJumper and Riflusso, built on the Minecraft 26.x port by [Bratik17078](https://github.com/Bratik17078/ImagineBook). Newest version first; every heading is the content of `VERSION` at release.
 
+## 1.9.2.0
+
+- New setting "Page number and arrows" (Mod Menu, ImagineBook): "off the picture", as since 1.9.1.0, or "as in the game", for documents drawn with room for them.
+
 ## 1.9.1.0
 
 - The page counter ("Page 2 of 3") and the page arrows no longer lie on a picture that fills the page, such as a passport or a certificate: the counter goes under the book and the arrows to its sides. Pages without a picture in those places look as before. Works in the reader and in the editor, next to Stendhal too.

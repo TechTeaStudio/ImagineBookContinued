@@ -1,5 +1,6 @@
 package io.github.jumperonjava.imaginebook.ui;
 
+import io.github.jumperonjava.imaginebook.Config;
 import io.github.jumperonjava.imaginebook.image.ImageData;
 import io.github.jumperonjava.imaginebook.util.ControlPanelLayout.Rect;
 import io.github.jumperonjava.imaginebook.util.PageControls;
@@ -18,12 +19,13 @@ public final class PageControlsMover {
     /**
      * Moves the arrows for the page now shown and returns the placement, for the counter.
      * {@code text} is the editor's page field, which lies under everything; null in the reader. The
-     * arrows are null until the screen is built.
+     * arrows are null until the screen is built. With the setting off everything keeps, or gets back, its
+     * vanilla place.
      */
     public static PageControls.Placement move(Screen screen, List<ImageData> images, Component counter,
                                               AbstractWidget back, AbstractWidget forward, AbstractWidget text) {
         List<Rect> pictures = new ArrayList<>();
-        for (ImageData image : images) pictures.add(PageControls.bounds(image, (screen.width - 192) / 2, 2));
+        if (Config.INSTANCE.data().moveControls) for (ImageData image : images) pictures.add(PageControls.bounds(image, (screen.width - 192) / 2, 2));
         List<Rect> taken = new ArrayList<>();
         if (!pictures.isEmpty()) {
             for (GuiEventListener child : screen.children()) {

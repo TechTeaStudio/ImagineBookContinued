@@ -94,6 +94,11 @@ class ChangelogSince(unittest.TestCase):
         self.assertNotIn("Old.", notes)
         self.assertIn("### 1.3.0.2", notes)
 
+    def test_a_part_past_nine_is_still_our_own_version(self):
+        text = "## 1.10.0.0\n\n- New.\n\n## 1.9.12.0\n\n- Before.\n\n## 1.9.0.0\n\n- Sent.\n"
+        self.assertEqual(P.changelog_since(text, "1.10.0.0", {"1.9.0.0"}),
+                         "### 1.10.0.0\n\n- New.\n\n### 1.9.12.0\n\n- Before.")
+
     def test_published_numbers_lose_the_minecraft_suffix(self):
         self.assertEqual(P.published_versions([{"version_number": "1.3.0.3+26.3"}, {"version_number": "1.3.0.2+26.3"}]),
                          {"1.3.0.3", "1.3.0.2"})

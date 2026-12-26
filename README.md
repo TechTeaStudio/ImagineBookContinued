@@ -15,7 +15,7 @@ ImagineBook Surpassed (formerly ImagineBook Continued) is Tech Tea Studio's main
 - `res:<namespace>:<path>` shows a texture from the game or a resource pack instead of a web picture.
 - Pasting long text into the book fills the next pages within the vanilla page and book limits.
 - A chat command fills pages without the editor: hold a book and quill and type `/imaginebook page <page> <link> [x y width% height% [rotation]]` (or `/ibook`). It runs only on your client and saves the book like the editor does, so a mod that pastes chat lines (Tupenter) can fill many pages in one paste. `/imaginebook pages <x> <y> <width%> <height%> <link> [link ...]` puts one picture on each page from the first, all in one edit: use it for several pages, since servers may drop edits that follow each other closely.
-- The page counter and the arrows move off a picture that covers them, so a full-page document stays readable.
+- The page counter and the arrows move off a picture that covers them, so a full-page document stays readable. A switch in the settings keeps them in their vanilla places instead.
 - Works inside **Scribble**'s book editor and reader too (optional, Scribble is not required).
 - Downloads are bounded: a limit on how many pictures load at once and how many stay loaded, big photos shrunk before caching, timeouts and backoff, and oversize or broken links refused instead of retried forever.
 - A picture that did not load says why on the page itself (connection refused, no answer, 404, proxy off, deleted from Imgur, too large) and counts down to the next attempt; opening the book again starts the attempts anew.

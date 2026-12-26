@@ -45,6 +45,8 @@ public class Config {
         public boolean hideLinks = false;
         /** Write every picture as a tag with its plain web address, which the original ImagineBook and other forks read (util.ImageWriter). Off by default. */
         public boolean compatLinks = false;
+        /** Move the book's page counter and arrows off a picture that covers them (util.PageControls); off leaves them where vanilla has them. */
+        public boolean moveControls = true;
         /** How pictures are fetched: AUTO (the system's proxy, then directly), DIRECT, HTTP or SOCKS (the proxy below). */
         public NetworkRoutes.Mode proxyMode = NetworkRoutes.Mode.AUTO;
         public String proxyHost = "";

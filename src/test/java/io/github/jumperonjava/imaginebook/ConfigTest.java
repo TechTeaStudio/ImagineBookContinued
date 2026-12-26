@@ -22,6 +22,7 @@ class ConfigTest {
         assertFalse(data.imgurAccept);
         assertFalse(data.hideLinks);
         assertFalse(data.compatLinks);
+        assertTrue(data.moveControls);
         assertEquals(NetworkRoutes.Mode.AUTO, data.proxyMode);
         assertEquals(new HttpFetcher.Settings(NetworkRoutes.Mode.AUTO, "", 0, 10_000, 15_000), data.network());
         assertEquals(new RetryPolicy(5, 3_000), data.retry());
@@ -37,6 +38,15 @@ class ConfigTest {
         Path file = dir.resolve("imaginebook.json");
         Files.writeString(file, "{\"maxGifFrames\": 60}");
         assertEquals(60, Config.Data.load(file).maxGifFrames);
+    }
+
+    @Test
+    void aFileFromBeforeTheSwitchMovesTheControlsAndASwitchedOffOneStaysOff() throws IOException {
+        Path file = dir.resolve("imaginebook.json");
+        Files.writeString(file, "{\"hideLinks\": true}");
+        assertTrue(Config.Data.load(file).moveControls);
+        Files.writeString(file, "{\"moveControls\": false}");
+        assertFalse(Config.Data.load(file).moveControls);
     }
 
     @Test
