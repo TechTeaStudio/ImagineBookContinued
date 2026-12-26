@@ -1,12 +1,19 @@
 package io.github.jumperonjava.imaginebook.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import io.github.jumperonjava.imaginebook.ImageSerializer;
 import io.github.jumperonjava.imaginebook.image.ImageData;
+import io.github.jumperonjava.imaginebook.ui.PageControlsMover;
 import io.github.jumperonjava.imaginebook.util.ImageTags;
+import io.github.jumperonjava.imaginebook.util.PageControls;
+import net.minecraft.client.gui.ActiveTextCollector;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.TextAlignment;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.BookViewScreen;
+import net.minecraft.client.gui.screens.inventory.PageButton;
 import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -21,7 +28,12 @@ import java.util.List;
 @Mixin(BookViewScreen.class)
 public abstract class BookScreenMixin extends Screen {
     @Shadow private int currentPage;
+    @Shadow private PageButton forwardButton;
+    @Shadow private PageButton backButton;
     @Unique private final List<List<ImageData>> imaginebook$pages = new ArrayList<>();
+    @Unique private PageControls.Placement imaginebook$controls;
+
+    @Shadow private Component getPageNumberMessage() { throw new AssertionError(); }
 
     protected BookScreenMixin(Component title) { super(title); }
 
@@ -51,11 +63,25 @@ public abstract class BookScreenMixin extends Screen {
         return ImageTags.strip(page);
     }
 
+    // The counter is drawn over the page; where a picture lies there it goes under the book instead.
+    @WrapOperation(method = "visitText", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/ActiveTextCollector;accept(Lnet/minecraft/client/gui/TextAlignment;IILnet/minecraft/network/chat/Component;)V"))
+    private void imaginebook$moveCounter(ActiveTextCollector text, TextAlignment alignment, int x, int y, Component counter,
+                                         Operation<Void> original) {
+        var placed = imaginebook$controls;
+        if (placed == null || !placed.labelMoved()) {
+            original.call(text, alignment, x, y, counter);
+        } else {
+            original.call(text, TextAlignment.CENTER, placed.labelCentre(), placed.labelY(), PageControlsMover.outside(counter));
+        }
+    }
+
     // Vanilla draws text and controls above these images, after extracting the background.
     @Inject(method = "extractRenderState", at = @At("HEAD"))
     private void imaginebook$render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
-        if (currentPage < 0 || currentPage >= imaginebook$pages.size()) return;
-        for (ImageData image : imaginebook$pages.get(currentPage).reversed()) {
+        List<ImageData> images = currentPage < 0 || currentPage >= imaginebook$pages.size() ? List.of() : imaginebook$pages.get(currentPage);
+        imaginebook$controls = PageControlsMover.move(this, images, getPageNumberMessage(), backButton, forwardButton, null);
+        for (ImageData image : images.reversed()) {
             image.renderImage(graphics, (width - 192) / 2, 2);
         }
     }

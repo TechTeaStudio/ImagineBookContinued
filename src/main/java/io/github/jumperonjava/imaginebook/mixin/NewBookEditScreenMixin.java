@@ -1,17 +1,23 @@
 package io.github.jumperonjava.imaginebook.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import io.github.jumperonjava.imaginebook.Config;
 import io.github.jumperonjava.imaginebook.compat.BookEditScreenHooks;
 import io.github.jumperonjava.imaginebook.editor.BookImageEditor;
 import io.github.jumperonjava.imaginebook.image.ImageData;
 import io.github.jumperonjava.imaginebook.resolvers.AsyncImageDownloader;
 import io.github.jumperonjava.imaginebook.ui.ControlButton;
+import io.github.jumperonjava.imaginebook.ui.PageControlsMover;
 import io.github.jumperonjava.imaginebook.util.BookPaste;
 import io.github.jumperonjava.imaginebook.util.ControlPanelLayout;
 import io.github.jumperonjava.imaginebook.util.ImageFit;
 import io.github.jumperonjava.imaginebook.util.ImageWriter;
 import io.github.jumperonjava.imaginebook.util.LinkCodes;
+import io.github.jumperonjava.imaginebook.util.PageControls;
+import net.minecraft.client.gui.ActiveTextCollector;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.TextAlignment;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -19,6 +25,7 @@ import net.minecraft.client.gui.components.MultiLineEditBox;
 import net.minecraft.client.gui.components.Whence;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.BookEditScreen;
+import net.minecraft.client.gui.screens.inventory.PageButton;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.language.I18n;
@@ -60,6 +67,16 @@ public abstract class NewBookEditScreenMixin extends Screen implements BookEditS
     private MultiLineEditBox page;
 
     @Shadow
+    private Component numberOfPages;
+
+    // Stendhal builds the screen itself and assigns these too; null until then.
+    @Shadow
+    private PageButton forwardButton;
+
+    @Shadow
+    private PageButton backButton;
+
+    @Shadow
     private void updatePageContent() { throw new AssertionError(); }
 
     @Shadow
@@ -67,6 +84,7 @@ public abstract class NewBookEditScreenMixin extends Screen implements BookEditS
 
     @Unique private BookImageEditor imaginebook$editor;
     @Unique private int imaginebook$shownPage = -1;
+    @Unique private PageControls.Placement imaginebook$controls;
 
     @Unique private EditBox imaginebook$urlField;
     @Unique private EditBox imaginebook$xPosField;
@@ -483,6 +501,7 @@ public abstract class NewBookEditScreenMixin extends Screen implements BookEditS
         }
         int bookX = (width - 192) / 2;
         List<ImageData> images = editor.images();
+        imaginebook$controls = PageControlsMover.move(this, images, numberOfPages, backButton, forwardButton, page);
         for (ImageData image : images.reversed()) {
             image.renderImage(context, bookX, 2);
         }
@@ -491,6 +510,19 @@ public abstract class NewBookEditScreenMixin extends Screen implements BookEditS
             context.fill((int) (bookX + hovered.x()), (int) (2 + hovered.y()),
                     (int) (bookX + hovered.x() + hovered.renderWidth()),
                     (int) (2 + hovered.y() + hovered.renderHeight()), 0x0fffffff);
+        }
+    }
+
+    // The counter is drawn over the page; where a picture lies there it goes under the book instead.
+    @WrapOperation(method = "visitText", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/ActiveTextCollector;accept(Lnet/minecraft/client/gui/TextAlignment;IILnet/minecraft/network/chat/Component;)V"))
+    private void imaginebook$moveCounter(ActiveTextCollector text, TextAlignment alignment, int x, int y, Component counter,
+                                         Operation<Void> original) {
+        var placed = imaginebook$controls;
+        if (placed == null || !placed.labelMoved()) {
+            original.call(text, alignment, x, y, counter);
+        } else {
+            original.call(text, TextAlignment.CENTER, placed.labelCentre(), placed.labelY(), PageControlsMover.outside(counter));
         }
     }
 
