@@ -519,10 +519,10 @@ public abstract class NewBookEditScreenMixin extends Screen implements BookEditS
     private void imaginebook$moveCounter(ActiveTextCollector text, TextAlignment alignment, int x, int y, Component counter,
                                          Operation<Void> original) {
         var placed = imaginebook$controls;
-        if (placed == null || !placed.labelMoved()) {
+        if (placed == null || !placed.label(0).moved()) {
             original.call(text, alignment, x, y, counter);
         } else {
-            original.call(text, TextAlignment.CENTER, placed.labelCentre(), placed.labelY(), PageControlsMover.outside(counter));
+            original.call(text, TextAlignment.CENTER, placed.label(0).centre(), placed.label(0).y(), PageControlsMover.outside(counter));
         }
     }
 

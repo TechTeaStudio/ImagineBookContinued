@@ -1,6 +1,7 @@
 package io.github.jumperonjava.imaginebook.mixin.scribble;
 
 import io.github.jumperonjava.imaginebook.Config;
+import io.github.jumperonjava.imaginebook.compat.ScribbleControls;
 import io.github.jumperonjava.imaginebook.compat.ScribblePages;
 import io.github.jumperonjava.imaginebook.editor.BookImageEditor;
 import io.github.jumperonjava.imaginebook.image.ImageData;
@@ -72,8 +73,12 @@ public abstract class ScribbleBookEditScreenMixin extends ScribbleBookScreen<Sty
     @Unique private Button imaginebook$hideButton;
     @Unique private Button imaginebook$compatButton;
 
+    /** Scribble's insert and delete buttons, two for every open page; it keeps no list of the delete ones. */
+    @Unique private final List<ScribbleControls.PageButton> imaginebook$pageButtons = new ArrayList<>();
+
     @Unique private boolean imaginebook$updatingFields;
     @Unique private boolean imaginebook$linkFocused;
+    @Unique private int imaginebook$widgetsBefore;
 
     // The picture whose link was just entered: fitted into the page once it has loaded (ImageFit).
     @Unique private int imaginebook$fitImage = -1;
@@ -227,6 +232,19 @@ public abstract class ScribbleBookEditScreenMixin extends ScribbleBookScreen<Sty
             return data;
         });
         if (slot == imaginebook$slot && imaginebook$editor().selectedIndex() == index) imaginebook$updateFields();
+    }
+
+    @Inject(method = "initPageButtons", at = @At("HEAD"))
+    private void imaginebook$beforePageButtons(int y, CallbackInfo ci) {
+        imaginebook$pageButtons.clear();
+        imaginebook$widgetsBefore = children().size();
+    }
+
+    @Inject(method = "initPageButtons", at = @At("TAIL"))
+    private void imaginebook$afterPageButtons(int y, CallbackInfo ci) {
+        for (var child : children().subList(imaginebook$widgetsBefore, children().size())) {
+            if (child instanceof AbstractWidget widget) imaginebook$pageButtons.add(new ScribbleControls.PageButton(widget));
+        }
     }
 
     // Scribble builds its whole screen in init(), also on resize, so every widget to keep clear of exists here.
@@ -472,6 +490,7 @@ public abstract class ScribbleBookEditScreenMixin extends ScribbleBookScreen<Sty
         if (imaginebook$removeButton != null) {
             imaginebook$showControls(editor.selected() != null);
         }
+        ScribbleControls.move(this, slot -> imaginebook$editor(slot).images(), imaginebook$pageButtons);
         int bookY = getBackgroundY();
         for (int slot = 0; slot < pagesToShow; slot++) {
             int bookX = ScribblePages.originX(getBackgroundX(), slot);

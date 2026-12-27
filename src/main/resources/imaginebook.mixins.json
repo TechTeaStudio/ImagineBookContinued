@@ -12,6 +12,7 @@
     "MultilineTextFieldAccessor",
     "RenderPipelineAccessor",
     "ScreenInitMixin",
+    "scribble.PageNumberWidgetMixin",
     "scribble.ScribbleBookEditScreenMixin",
     "scribble.ScribbleBookViewScreenMixin"
   ],

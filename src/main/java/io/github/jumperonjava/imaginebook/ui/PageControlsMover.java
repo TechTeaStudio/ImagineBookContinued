@@ -12,7 +12,7 @@ import net.minecraft.network.chat.Component;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Applies {@link PageControls} to a vanilla book screen, the reader's or the editor's. */
+/** Applies {@link PageControls} to a vanilla book screen, the reader's or the editor's. Scribble's are in {@code compat.ScribbleControls}. */
 public final class PageControlsMover {
     private PageControlsMover() {}
 
@@ -24,21 +24,38 @@ public final class PageControlsMover {
      */
     public static PageControls.Placement move(Screen screen, List<ImageData> images, Component counter,
                                               AbstractWidget back, AbstractWidget forward, AbstractWidget text) {
-        List<Rect> pictures = new ArrayList<>();
-        if (Config.INSTANCE.data().moveControls) for (ImageData image : images) pictures.add(PageControls.bounds(image, (screen.width - 192) / 2, 2));
-        List<Rect> taken = new ArrayList<>();
-        if (!pictures.isEmpty()) {
-            for (GuiEventListener child : screen.children()) {
-                if (child != back && child != forward && child != text && child instanceof AbstractWidget widget) {
-                    taken.add(new Rect(widget.getX(), widget.getY(), widget.getWidth(), widget.getHeight()));
-                }
-            }
-        }
+        var book = PageControls.Book.vanilla(screen.width);
+        List<Rect> pictures = pictures(images, book.x(), book.y());
+        List<GuiEventListener> moved = new ArrayList<>();
+        moved.add(back);
+        moved.add(forward);
+        moved.add(text);
         int width = counter == null ? 0 : screen.getFont().width(counter);
-        var placed = PageControls.place(screen.width, screen.height, width, pictures, taken);
+        var placed = PageControls.place(screen.width, screen.height, width, pictures, others(screen, pictures, moved));
         if (back != null) back.setPosition(placed.backX(), placed.arrowY());
         if (forward != null) forward.setPosition(placed.forwardX(), placed.arrowY());
         return placed;
+    }
+
+    /** What the pictures of a page cover; nothing when the player keeps the controls in their usual places. */
+    public static List<Rect> pictures(List<ImageData> images, int bookX, int bookY) {
+        List<Rect> pictures = new ArrayList<>();
+        if (Config.INSTANCE.data().moveControls) {
+            for (ImageData image : images) pictures.add(PageControls.bounds(image, bookX, bookY));
+        }
+        return pictures;
+    }
+
+    /** Every widget of the screen but the ones that are being moved, shown or not. */
+    public static List<Rect> others(Screen screen, List<Rect> pictures, List<? extends GuiEventListener> moved) {
+        List<Rect> taken = new ArrayList<>();
+        if (pictures.isEmpty()) return taken;
+        for (GuiEventListener child : screen.children()) {
+            if (child instanceof AbstractWidget widget && moved.stream().noneMatch(each -> each == child)) {
+                taken.add(new Rect(widget.getX(), widget.getY(), widget.getWidth(), widget.getHeight()));
+            }
+        }
+        return taken;
     }
 
     /** The counter for a place outside the book: the vanilla black without a shadow would be lost on the world behind. */

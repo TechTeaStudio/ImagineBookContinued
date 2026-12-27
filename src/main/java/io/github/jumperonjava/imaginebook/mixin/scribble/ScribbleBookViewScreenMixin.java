@@ -2,6 +2,7 @@ package io.github.jumperonjava.imaginebook.mixin.scribble;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import io.github.jumperonjava.imaginebook.ImageSerializer;
+import io.github.jumperonjava.imaginebook.compat.ScribbleControls;
 import io.github.jumperonjava.imaginebook.compat.ScribblePages;
 import io.github.jumperonjava.imaginebook.image.ImageData;
 import io.github.jumperonjava.imaginebook.util.ImageTags;
@@ -55,6 +56,8 @@ public abstract class ScribbleBookViewScreenMixin extends ScribbleBookScreen<Com
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         List<List<ImageData>> pages = imaginebook$pages();
+        ScribbleControls.move(this, slot -> currentPage + slot < 0 || currentPage + slot >= pages.size() ? List.of()
+                : pages.get(currentPage + slot), List.of());
         for (int slot = 0; slot < pagesToShow; slot++) {
             int page = currentPage + slot;
             if (page < 0 || page >= pages.size()) continue;

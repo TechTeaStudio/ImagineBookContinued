@@ -23,6 +23,7 @@ public final class MixinSmoke implements PreLaunchEntrypoint {
             // The Scribble mixins are @Pseudo: skipped without Scribble, and they must apply next to it.
             if (FabricLoader.getInstance().isModLoaded("scribble")) {
                 for (String name : new String[] {
+                        "me.chrr.scribble.gui.PageNumberWidget",
                         "me.chrr.scribble.screen.ScribbleBookEditScreen",
                         "me.chrr.scribble.screen.ScribbleBookViewScreen"}) {
                     boolean patched = false;
